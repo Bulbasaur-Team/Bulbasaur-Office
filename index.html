@@ -628,6 +628,8 @@
     .bj-heli:active:not(:disabled) { transform: translateY(1px); }
     .bj-heli:disabled {
       opacity: 0.4; cursor: default; filter: grayscale(0.75);
+      /* Иначе угол экрана после поражения — мёртвая зона, и тап не начинает игру. */
+      pointer-events: none;
     }
     .bj-speed {
       display: flex; flex-direction: column; gap: 4px;
@@ -2860,6 +2862,144 @@
     .touch-pad-btn { width: 62px; height: 62px; border-radius: 14px; border: 2px solid var(--accent); background: rgba(38,43,51,.9); color: var(--text); font-size: 26px; font-weight: bold; cursor: pointer; touch-action: none; user-select: none; }
     .touch-pad-btn:active { background: var(--accent); color: #14210f; }
     @media (pointer: coarse) { .touch-pad { display: flex; } }
+
+    /* Новогодняя гирлянда: зелёный провод с провисом и крупные лампы на рамке.
+       1 декабря — 15 января, класс season-ny ставит applyNewYearSeason. */
+    html.season-ny {
+      --ny-h-a: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22430%22%20height%3D%2240%22%20viewBox%3D%220%200%20430%2040%22%3E%3Cpath%20d%3D%22M%200%205%20Q%2043.0%2038%2086%205%20Q%20129.0%2038%20172%205%20Q%20215.0%2038%20258%205%20Q%20301.0%2038%20344%205%20Q%20387.0%2038%20430%205%22%20fill%3D%22none%22%20stroke%3D%22%230c3016%22%20stroke-width%3D%225.5%22%20stroke-linecap%3D%22round%22%2F%3E%3Cpath%20d%3D%22M%200%205%20Q%2043.0%2038%2086%205%20Q%20129.0%2038%20172%205%20Q%20215.0%2038%20258%205%20Q%20301.0%2038%20344%205%20Q%20387.0%2038%20430%205%22%20fill%3D%22none%22%20stroke%3D%22%233ec25c%22%20stroke-width%3D%222.6%22%20stroke-linecap%3D%22round%22%2F%3E%3Ccircle%20cx%3D%2243.0%22%20cy%3D%2222.0%22%20r%3D%2215%22%20fill%3D%22%23ff2d2d%22%20opacity%3D%22.34%22%2F%3E%3Crect%20x%3D%2239.6%22%20y%3D%229.8%22%20width%3D%226.8%22%20height%3D%224.4%22%20rx%3D%221.3%22%20fill%3D%22%23241c14%22%2F%3E%3Ccircle%20cx%3D%2243.0%22%20cy%3D%2222.0%22%20r%3D%2210%22%20fill%3D%22%23ff2d2d%22%2F%3E%3Ccircle%20cx%3D%2240.6%22%20cy%3D%2219.2%22%20r%3D%223.4%22%20fill%3D%22%23ffb0b0%22%20opacity%3D%22.92%22%2F%3E%3Ccircle%20cx%3D%2239.9%22%20cy%3D%2218.4%22%20r%3D%221.5%22%20fill%3D%22%23fff%22%20opacity%3D%220.95%22%2F%3E%3Ccircle%20cx%3D%22129.0%22%20cy%3D%2222.0%22%20r%3D%2215%22%20fill%3D%22%238a7028%22%20opacity%3D%22.16%22%2F%3E%3Crect%20x%3D%22125.6%22%20y%3D%229.8%22%20width%3D%226.8%22%20height%3D%224.4%22%20rx%3D%221.3%22%20fill%3D%22%23241c14%22%2F%3E%3Ccircle%20cx%3D%22129.0%22%20cy%3D%2222.0%22%20r%3D%2210%22%20fill%3D%22%238a7028%22%2F%3E%3Ccircle%20cx%3D%22126.6%22%20cy%3D%2219.2%22%20r%3D%223.4%22%20fill%3D%22%23c4b078%22%20opacity%3D%22.92%22%2F%3E%3Ccircle%20cx%3D%22125.9%22%20cy%3D%2218.4%22%20r%3D%221.5%22%20fill%3D%22%23fff%22%20opacity%3D%220.4%22%2F%3E%3Ccircle%20cx%3D%22215.0%22%20cy%3D%2222.0%22%20r%3D%2215%22%20fill%3D%22%233dde62%22%20opacity%3D%22.34%22%2F%3E%3Crect%20x%3D%22211.6%22%20y%3D%229.8%22%20width%3D%226.8%22%20height%3D%224.4%22%20rx%3D%221.3%22%20fill%3D%22%23241c14%22%2F%3E%3Ccircle%20cx%3D%22215.0%22%20cy%3D%2222.0%22%20r%3D%2210%22%20fill%3D%22%233dde62%22%2F%3E%3Ccircle%20cx%3D%22212.6%22%20cy%3D%2219.2%22%20r%3D%223.4%22%20fill%3D%22%23d4ffe0%22%20opacity%3D%22.92%22%2F%3E%3Ccircle%20cx%3D%22211.9%22%20cy%3D%2218.4%22%20r%3D%221.5%22%20fill%3D%22%23fff%22%20opacity%3D%220.95%22%2F%3E%3Ccircle%20cx%3D%22301.0%22%20cy%3D%2222.0%22%20r%3D%2215%22%20fill%3D%22%23245e8c%22%20opacity%3D%22.16%22%2F%3E%3Crect%20x%3D%22297.6%22%20y%3D%229.8%22%20width%3D%226.8%22%20height%3D%224.4%22%20rx%3D%221.3%22%20fill%3D%22%23241c14%22%2F%3E%3Ccircle%20cx%3D%22301.0%22%20cy%3D%2222.0%22%20r%3D%2210%22%20fill%3D%22%23245e8c%22%2F%3E%3Ccircle%20cx%3D%22298.6%22%20cy%3D%2219.2%22%20r%3D%223.4%22%20fill%3D%22%236aa0c8%22%20opacity%3D%22.92%22%2F%3E%3Ccircle%20cx%3D%22297.9%22%20cy%3D%2218.4%22%20r%3D%221.5%22%20fill%3D%22%23fff%22%20opacity%3D%220.4%22%2F%3E%3Ccircle%20cx%3D%22387.0%22%20cy%3D%2222.0%22%20r%3D%2215%22%20fill%3D%22%23ff5ec8%22%20opacity%3D%22.34%22%2F%3E%3Crect%20x%3D%22383.6%22%20y%3D%229.8%22%20width%3D%226.8%22%20height%3D%224.4%22%20rx%3D%221.3%22%20fill%3D%22%23241c14%22%2F%3E%3Ccircle%20cx%3D%22387.0%22%20cy%3D%2222.0%22%20r%3D%2210%22%20fill%3D%22%23ff5ec8%22%2F%3E%3Ccircle%20cx%3D%22384.6%22%20cy%3D%2219.2%22%20r%3D%223.4%22%20fill%3D%22%23ffd0ef%22%20opacity%3D%22.92%22%2F%3E%3Ccircle%20cx%3D%22383.9%22%20cy%3D%2218.4%22%20r%3D%221.5%22%20fill%3D%22%23fff%22%20opacity%3D%220.95%22%2F%3E%3C%2Fsvg%3E");
+      --ny-h-b: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22430%22%20height%3D%2240%22%20viewBox%3D%220%200%20430%2040%22%3E%3Cpath%20d%3D%22M%200%205%20Q%2043.0%2038%2086%205%20Q%20129.0%2038%20172%205%20Q%20215.0%2038%20258%205%20Q%20301.0%2038%20344%205%20Q%20387.0%2038%20430%205%22%20fill%3D%22none%22%20stroke%3D%22%230c3016%22%20stroke-width%3D%225.5%22%20stroke-linecap%3D%22round%22%2F%3E%3Cpath%20d%3D%22M%200%205%20Q%2043.0%2038%2086%205%20Q%20129.0%2038%20172%205%20Q%20215.0%2038%20258%205%20Q%20301.0%2038%20344%205%20Q%20387.0%2038%20430%205%22%20fill%3D%22none%22%20stroke%3D%22%233ec25c%22%20stroke-width%3D%222.6%22%20stroke-linecap%3D%22round%22%2F%3E%3Ccircle%20cx%3D%2243.0%22%20cy%3D%2222.0%22%20r%3D%2215%22%20fill%3D%22%237a3030%22%20opacity%3D%22.16%22%2F%3E%3Crect%20x%3D%2239.6%22%20y%3D%229.8%22%20width%3D%226.8%22%20height%3D%224.4%22%20rx%3D%221.3%22%20fill%3D%22%23241c14%22%2F%3E%3Ccircle%20cx%3D%2243.0%22%20cy%3D%2222.0%22%20r%3D%2210%22%20fill%3D%22%237a3030%22%2F%3E%3Ccircle%20cx%3D%2240.6%22%20cy%3D%2219.2%22%20r%3D%223.4%22%20fill%3D%22%23c08080%22%20opacity%3D%22.92%22%2F%3E%3Ccircle%20cx%3D%2239.9%22%20cy%3D%2218.4%22%20r%3D%221.5%22%20fill%3D%22%23fff%22%20opacity%3D%220.4%22%2F%3E%3Ccircle%20cx%3D%22129.0%22%20cy%3D%2222.0%22%20r%3D%2215%22%20fill%3D%22%23ffd23a%22%20opacity%3D%22.34%22%2F%3E%3Crect%20x%3D%22125.6%22%20y%3D%229.8%22%20width%3D%226.8%22%20height%3D%224.4%22%20rx%3D%221.3%22%20fill%3D%22%23241c14%22%2F%3E%3Ccircle%20cx%3D%22129.0%22%20cy%3D%2222.0%22%20r%3D%2210%22%20fill%3D%22%23ffd23a%22%2F%3E%3Ccircle%20cx%3D%22126.6%22%20cy%3D%2219.2%22%20r%3D%223.4%22%20fill%3D%22%23fff0b8%22%20opacity%3D%22.92%22%2F%3E%3Ccircle%20cx%3D%22125.9%22%20cy%3D%2218.4%22%20r%3D%221.5%22%20fill%3D%22%23fff%22%20opacity%3D%220.95%22%2F%3E%3Ccircle%20cx%3D%22215.0%22%20cy%3D%2222.0%22%20r%3D%2215%22%20fill%3D%22%23246b3c%22%20opacity%3D%22.16%22%2F%3E%3Crect%20x%3D%22211.6%22%20y%3D%229.8%22%20width%3D%226.8%22%20height%3D%224.4%22%20rx%3D%221.3%22%20fill%3D%22%23241c14%22%2F%3E%3Ccircle%20cx%3D%22215.0%22%20cy%3D%2222.0%22%20r%3D%2210%22%20fill%3D%22%23246b3c%22%2F%3E%3Ccircle%20cx%3D%22212.6%22%20cy%3D%2219.2%22%20r%3D%223.4%22%20fill%3D%22%236aaa80%22%20opacity%3D%22.92%22%2F%3E%3Ccircle%20cx%3D%22211.9%22%20cy%3D%2218.4%22%20r%3D%221.5%22%20fill%3D%22%23fff%22%20opacity%3D%220.4%22%2F%3E%3Ccircle%20cx%3D%22301.0%22%20cy%3D%2222.0%22%20r%3D%2215%22%20fill%3D%22%233aa0ff%22%20opacity%3D%22.34%22%2F%3E%3Crect%20x%3D%22297.6%22%20y%3D%229.8%22%20width%3D%226.8%22%20height%3D%224.4%22%20rx%3D%221.3%22%20fill%3D%22%23241c14%22%2F%3E%3Ccircle%20cx%3D%22301.0%22%20cy%3D%2222.0%22%20r%3D%2210%22%20fill%3D%22%233aa0ff%22%2F%3E%3Ccircle%20cx%3D%22298.6%22%20cy%3D%2219.2%22%20r%3D%223.4%22%20fill%3D%22%23d4eaff%22%20opacity%3D%22.92%22%2F%3E%3Ccircle%20cx%3D%22297.9%22%20cy%3D%2218.4%22%20r%3D%221.5%22%20fill%3D%22%23fff%22%20opacity%3D%220.95%22%2F%3E%3Ccircle%20cx%3D%22387.0%22%20cy%3D%2222.0%22%20r%3D%2215%22%20fill%3D%22%237a3464%22%20opacity%3D%22.16%22%2F%3E%3Crect%20x%3D%22383.6%22%20y%3D%229.8%22%20width%3D%226.8%22%20height%3D%224.4%22%20rx%3D%221.3%22%20fill%3D%22%23241c14%22%2F%3E%3Ccircle%20cx%3D%22387.0%22%20cy%3D%2222.0%22%20r%3D%2210%22%20fill%3D%22%237a3464%22%2F%3E%3Ccircle%20cx%3D%22384.6%22%20cy%3D%2219.2%22%20r%3D%223.4%22%20fill%3D%22%23c080a8%22%20opacity%3D%22.92%22%2F%3E%3Ccircle%20cx%3D%22383.9%22%20cy%3D%2218.4%22%20r%3D%221.5%22%20fill%3D%22%23fff%22%20opacity%3D%220.4%22%2F%3E%3C%2Fsvg%3E");
+      --ny-l-a: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2240%22%20height%3D%22430%22%20viewBox%3D%220%200%2040%20430%22%3E%3Cpath%20d%3D%22M%2028%200%20Q%203%2043.0%2028%2086%20Q%203%20129.0%2028%20172%20Q%203%20215.0%2028%20258%20Q%203%20301.0%2028%20344%20Q%203%20387.0%2028%20430%22%20fill%3D%22none%22%20stroke%3D%22%230c3016%22%20stroke-width%3D%225.5%22%20stroke-linecap%3D%22round%22%2F%3E%3Cpath%20d%3D%22M%2028%200%20Q%203%2043.0%2028%2086%20Q%203%20129.0%2028%20172%20Q%203%20215.0%2028%20258%20Q%203%20301.0%2028%20344%20Q%203%20387.0%2028%20430%22%20fill%3D%22none%22%20stroke%3D%22%233ec25c%22%20stroke-width%3D%222.6%22%20stroke-linecap%3D%22round%22%2F%3E%3Ccircle%20cx%3D%2215.5%22%20cy%3D%2243.0%22%20r%3D%2215%22%20fill%3D%22%23ff2d2d%22%20opacity%3D%22.34%22%2F%3E%3Crect%20x%3D%223.3%22%20y%3D%2239.6%22%20width%3D%224.4%22%20height%3D%226.8%22%20rx%3D%221.3%22%20fill%3D%22%23241c14%22%2F%3E%3Ccircle%20cx%3D%2215.5%22%20cy%3D%2243.0%22%20r%3D%2210%22%20fill%3D%22%23ff2d2d%22%2F%3E%3Ccircle%20cx%3D%2213.1%22%20cy%3D%2240.2%22%20r%3D%223.4%22%20fill%3D%22%23ffb0b0%22%20opacity%3D%22.92%22%2F%3E%3Ccircle%20cx%3D%2212.4%22%20cy%3D%2239.4%22%20r%3D%221.5%22%20fill%3D%22%23fff%22%20opacity%3D%220.95%22%2F%3E%3Ccircle%20cx%3D%2215.5%22%20cy%3D%22129.0%22%20r%3D%2215%22%20fill%3D%22%238a7028%22%20opacity%3D%22.16%22%2F%3E%3Crect%20x%3D%223.3%22%20y%3D%22125.6%22%20width%3D%224.4%22%20height%3D%226.8%22%20rx%3D%221.3%22%20fill%3D%22%23241c14%22%2F%3E%3Ccircle%20cx%3D%2215.5%22%20cy%3D%22129.0%22%20r%3D%2210%22%20fill%3D%22%238a7028%22%2F%3E%3Ccircle%20cx%3D%2213.1%22%20cy%3D%22126.2%22%20r%3D%223.4%22%20fill%3D%22%23c4b078%22%20opacity%3D%22.92%22%2F%3E%3Ccircle%20cx%3D%2212.4%22%20cy%3D%22125.4%22%20r%3D%221.5%22%20fill%3D%22%23fff%22%20opacity%3D%220.4%22%2F%3E%3Ccircle%20cx%3D%2215.5%22%20cy%3D%22215.0%22%20r%3D%2215%22%20fill%3D%22%233dde62%22%20opacity%3D%22.34%22%2F%3E%3Crect%20x%3D%223.3%22%20y%3D%22211.6%22%20width%3D%224.4%22%20height%3D%226.8%22%20rx%3D%221.3%22%20fill%3D%22%23241c14%22%2F%3E%3Ccircle%20cx%3D%2215.5%22%20cy%3D%22215.0%22%20r%3D%2210%22%20fill%3D%22%233dde62%22%2F%3E%3Ccircle%20cx%3D%2213.1%22%20cy%3D%22212.2%22%20r%3D%223.4%22%20fill%3D%22%23d4ffe0%22%20opacity%3D%22.92%22%2F%3E%3Ccircle%20cx%3D%2212.4%22%20cy%3D%22211.4%22%20r%3D%221.5%22%20fill%3D%22%23fff%22%20opacity%3D%220.95%22%2F%3E%3Ccircle%20cx%3D%2215.5%22%20cy%3D%22301.0%22%20r%3D%2215%22%20fill%3D%22%23245e8c%22%20opacity%3D%22.16%22%2F%3E%3Crect%20x%3D%223.3%22%20y%3D%22297.6%22%20width%3D%224.4%22%20height%3D%226.8%22%20rx%3D%221.3%22%20fill%3D%22%23241c14%22%2F%3E%3Ccircle%20cx%3D%2215.5%22%20cy%3D%22301.0%22%20r%3D%2210%22%20fill%3D%22%23245e8c%22%2F%3E%3Ccircle%20cx%3D%2213.1%22%20cy%3D%22298.2%22%20r%3D%223.4%22%20fill%3D%22%236aa0c8%22%20opacity%3D%22.92%22%2F%3E%3Ccircle%20cx%3D%2212.4%22%20cy%3D%22297.4%22%20r%3D%221.5%22%20fill%3D%22%23fff%22%20opacity%3D%220.4%22%2F%3E%3Ccircle%20cx%3D%2215.5%22%20cy%3D%22387.0%22%20r%3D%2215%22%20fill%3D%22%23ff5ec8%22%20opacity%3D%22.34%22%2F%3E%3Crect%20x%3D%223.3%22%20y%3D%22383.6%22%20width%3D%224.4%22%20height%3D%226.8%22%20rx%3D%221.3%22%20fill%3D%22%23241c14%22%2F%3E%3Ccircle%20cx%3D%2215.5%22%20cy%3D%22387.0%22%20r%3D%2210%22%20fill%3D%22%23ff5ec8%22%2F%3E%3Ccircle%20cx%3D%2213.1%22%20cy%3D%22384.2%22%20r%3D%223.4%22%20fill%3D%22%23ffd0ef%22%20opacity%3D%22.92%22%2F%3E%3Ccircle%20cx%3D%2212.4%22%20cy%3D%22383.4%22%20r%3D%221.5%22%20fill%3D%22%23fff%22%20opacity%3D%220.95%22%2F%3E%3C%2Fsvg%3E");
+      --ny-l-b: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2240%22%20height%3D%22430%22%20viewBox%3D%220%200%2040%20430%22%3E%3Cpath%20d%3D%22M%2028%200%20Q%203%2043.0%2028%2086%20Q%203%20129.0%2028%20172%20Q%203%20215.0%2028%20258%20Q%203%20301.0%2028%20344%20Q%203%20387.0%2028%20430%22%20fill%3D%22none%22%20stroke%3D%22%230c3016%22%20stroke-width%3D%225.5%22%20stroke-linecap%3D%22round%22%2F%3E%3Cpath%20d%3D%22M%2028%200%20Q%203%2043.0%2028%2086%20Q%203%20129.0%2028%20172%20Q%203%20215.0%2028%20258%20Q%203%20301.0%2028%20344%20Q%203%20387.0%2028%20430%22%20fill%3D%22none%22%20stroke%3D%22%233ec25c%22%20stroke-width%3D%222.6%22%20stroke-linecap%3D%22round%22%2F%3E%3Ccircle%20cx%3D%2215.5%22%20cy%3D%2243.0%22%20r%3D%2215%22%20fill%3D%22%237a3030%22%20opacity%3D%22.16%22%2F%3E%3Crect%20x%3D%223.3%22%20y%3D%2239.6%22%20width%3D%224.4%22%20height%3D%226.8%22%20rx%3D%221.3%22%20fill%3D%22%23241c14%22%2F%3E%3Ccircle%20cx%3D%2215.5%22%20cy%3D%2243.0%22%20r%3D%2210%22%20fill%3D%22%237a3030%22%2F%3E%3Ccircle%20cx%3D%2213.1%22%20cy%3D%2240.2%22%20r%3D%223.4%22%20fill%3D%22%23c08080%22%20opacity%3D%22.92%22%2F%3E%3Ccircle%20cx%3D%2212.4%22%20cy%3D%2239.4%22%20r%3D%221.5%22%20fill%3D%22%23fff%22%20opacity%3D%220.4%22%2F%3E%3Ccircle%20cx%3D%2215.5%22%20cy%3D%22129.0%22%20r%3D%2215%22%20fill%3D%22%23ffd23a%22%20opacity%3D%22.34%22%2F%3E%3Crect%20x%3D%223.3%22%20y%3D%22125.6%22%20width%3D%224.4%22%20height%3D%226.8%22%20rx%3D%221.3%22%20fill%3D%22%23241c14%22%2F%3E%3Ccircle%20cx%3D%2215.5%22%20cy%3D%22129.0%22%20r%3D%2210%22%20fill%3D%22%23ffd23a%22%2F%3E%3Ccircle%20cx%3D%2213.1%22%20cy%3D%22126.2%22%20r%3D%223.4%22%20fill%3D%22%23fff0b8%22%20opacity%3D%22.92%22%2F%3E%3Ccircle%20cx%3D%2212.4%22%20cy%3D%22125.4%22%20r%3D%221.5%22%20fill%3D%22%23fff%22%20opacity%3D%220.95%22%2F%3E%3Ccircle%20cx%3D%2215.5%22%20cy%3D%22215.0%22%20r%3D%2215%22%20fill%3D%22%23246b3c%22%20opacity%3D%22.16%22%2F%3E%3Crect%20x%3D%223.3%22%20y%3D%22211.6%22%20width%3D%224.4%22%20height%3D%226.8%22%20rx%3D%221.3%22%20fill%3D%22%23241c14%22%2F%3E%3Ccircle%20cx%3D%2215.5%22%20cy%3D%22215.0%22%20r%3D%2210%22%20fill%3D%22%23246b3c%22%2F%3E%3Ccircle%20cx%3D%2213.1%22%20cy%3D%22212.2%22%20r%3D%223.4%22%20fill%3D%22%236aaa80%22%20opacity%3D%22.92%22%2F%3E%3Ccircle%20cx%3D%2212.4%22%20cy%3D%22211.4%22%20r%3D%221.5%22%20fill%3D%22%23fff%22%20opacity%3D%220.4%22%2F%3E%3Ccircle%20cx%3D%2215.5%22%20cy%3D%22301.0%22%20r%3D%2215%22%20fill%3D%22%233aa0ff%22%20opacity%3D%22.34%22%2F%3E%3Crect%20x%3D%223.3%22%20y%3D%22297.6%22%20width%3D%224.4%22%20height%3D%226.8%22%20rx%3D%221.3%22%20fill%3D%22%23241c14%22%2F%3E%3Ccircle%20cx%3D%2215.5%22%20cy%3D%22301.0%22%20r%3D%2210%22%20fill%3D%22%233aa0ff%22%2F%3E%3Ccircle%20cx%3D%2213.1%22%20cy%3D%22298.2%22%20r%3D%223.4%22%20fill%3D%22%23d4eaff%22%20opacity%3D%22.92%22%2F%3E%3Ccircle%20cx%3D%2212.4%22%20cy%3D%22297.4%22%20r%3D%221.5%22%20fill%3D%22%23fff%22%20opacity%3D%220.95%22%2F%3E%3Ccircle%20cx%3D%2215.5%22%20cy%3D%22387.0%22%20r%3D%2215%22%20fill%3D%22%237a3464%22%20opacity%3D%22.16%22%2F%3E%3Crect%20x%3D%223.3%22%20y%3D%22383.6%22%20width%3D%224.4%22%20height%3D%226.8%22%20rx%3D%221.3%22%20fill%3D%22%23241c14%22%2F%3E%3Ccircle%20cx%3D%2215.5%22%20cy%3D%22387.0%22%20r%3D%2210%22%20fill%3D%22%237a3464%22%2F%3E%3Ccircle%20cx%3D%2213.1%22%20cy%3D%22384.2%22%20r%3D%223.4%22%20fill%3D%22%23c080a8%22%20opacity%3D%22.92%22%2F%3E%3Ccircle%20cx%3D%2212.4%22%20cy%3D%22383.4%22%20r%3D%221.5%22%20fill%3D%22%23fff%22%20opacity%3D%220.4%22%2F%3E%3C%2Fsvg%3E");
+      --ny-r-a: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2240%22%20height%3D%22430%22%20viewBox%3D%220%200%2040%20430%22%3E%3Cpath%20d%3D%22M%2012%200%20Q%2037%2043.0%2012%2086%20Q%2037%20129.0%2012%20172%20Q%2037%20215.0%2012%20258%20Q%2037%20301.0%2012%20344%20Q%2037%20387.0%2012%20430%22%20fill%3D%22none%22%20stroke%3D%22%230c3016%22%20stroke-width%3D%225.5%22%20stroke-linecap%3D%22round%22%2F%3E%3Cpath%20d%3D%22M%2012%200%20Q%2037%2043.0%2012%2086%20Q%2037%20129.0%2012%20172%20Q%2037%20215.0%2012%20258%20Q%2037%20301.0%2012%20344%20Q%2037%20387.0%2012%20430%22%20fill%3D%22none%22%20stroke%3D%22%233ec25c%22%20stroke-width%3D%222.6%22%20stroke-linecap%3D%22round%22%2F%3E%3Ccircle%20cx%3D%2224.5%22%20cy%3D%2243.0%22%20r%3D%2215%22%20fill%3D%22%23ff2d2d%22%20opacity%3D%22.34%22%2F%3E%3Crect%20x%3D%2232.3%22%20y%3D%2239.6%22%20width%3D%224.4%22%20height%3D%226.8%22%20rx%3D%221.3%22%20fill%3D%22%23241c14%22%2F%3E%3Ccircle%20cx%3D%2224.5%22%20cy%3D%2243.0%22%20r%3D%2210%22%20fill%3D%22%23ff2d2d%22%2F%3E%3Ccircle%20cx%3D%2222.1%22%20cy%3D%2240.2%22%20r%3D%223.4%22%20fill%3D%22%23ffb0b0%22%20opacity%3D%22.92%22%2F%3E%3Ccircle%20cx%3D%2221.4%22%20cy%3D%2239.4%22%20r%3D%221.5%22%20fill%3D%22%23fff%22%20opacity%3D%220.95%22%2F%3E%3Ccircle%20cx%3D%2224.5%22%20cy%3D%22129.0%22%20r%3D%2215%22%20fill%3D%22%238a7028%22%20opacity%3D%22.16%22%2F%3E%3Crect%20x%3D%2232.3%22%20y%3D%22125.6%22%20width%3D%224.4%22%20height%3D%226.8%22%20rx%3D%221.3%22%20fill%3D%22%23241c14%22%2F%3E%3Ccircle%20cx%3D%2224.5%22%20cy%3D%22129.0%22%20r%3D%2210%22%20fill%3D%22%238a7028%22%2F%3E%3Ccircle%20cx%3D%2222.1%22%20cy%3D%22126.2%22%20r%3D%223.4%22%20fill%3D%22%23c4b078%22%20opacity%3D%22.92%22%2F%3E%3Ccircle%20cx%3D%2221.4%22%20cy%3D%22125.4%22%20r%3D%221.5%22%20fill%3D%22%23fff%22%20opacity%3D%220.4%22%2F%3E%3Ccircle%20cx%3D%2224.5%22%20cy%3D%22215.0%22%20r%3D%2215%22%20fill%3D%22%233dde62%22%20opacity%3D%22.34%22%2F%3E%3Crect%20x%3D%2232.3%22%20y%3D%22211.6%22%20width%3D%224.4%22%20height%3D%226.8%22%20rx%3D%221.3%22%20fill%3D%22%23241c14%22%2F%3E%3Ccircle%20cx%3D%2224.5%22%20cy%3D%22215.0%22%20r%3D%2210%22%20fill%3D%22%233dde62%22%2F%3E%3Ccircle%20cx%3D%2222.1%22%20cy%3D%22212.2%22%20r%3D%223.4%22%20fill%3D%22%23d4ffe0%22%20opacity%3D%22.92%22%2F%3E%3Ccircle%20cx%3D%2221.4%22%20cy%3D%22211.4%22%20r%3D%221.5%22%20fill%3D%22%23fff%22%20opacity%3D%220.95%22%2F%3E%3Ccircle%20cx%3D%2224.5%22%20cy%3D%22301.0%22%20r%3D%2215%22%20fill%3D%22%23245e8c%22%20opacity%3D%22.16%22%2F%3E%3Crect%20x%3D%2232.3%22%20y%3D%22297.6%22%20width%3D%224.4%22%20height%3D%226.8%22%20rx%3D%221.3%22%20fill%3D%22%23241c14%22%2F%3E%3Ccircle%20cx%3D%2224.5%22%20cy%3D%22301.0%22%20r%3D%2210%22%20fill%3D%22%23245e8c%22%2F%3E%3Ccircle%20cx%3D%2222.1%22%20cy%3D%22298.2%22%20r%3D%223.4%22%20fill%3D%22%236aa0c8%22%20opacity%3D%22.92%22%2F%3E%3Ccircle%20cx%3D%2221.4%22%20cy%3D%22297.4%22%20r%3D%221.5%22%20fill%3D%22%23fff%22%20opacity%3D%220.4%22%2F%3E%3Ccircle%20cx%3D%2224.5%22%20cy%3D%22387.0%22%20r%3D%2215%22%20fill%3D%22%23ff5ec8%22%20opacity%3D%22.34%22%2F%3E%3Crect%20x%3D%2232.3%22%20y%3D%22383.6%22%20width%3D%224.4%22%20height%3D%226.8%22%20rx%3D%221.3%22%20fill%3D%22%23241c14%22%2F%3E%3Ccircle%20cx%3D%2224.5%22%20cy%3D%22387.0%22%20r%3D%2210%22%20fill%3D%22%23ff5ec8%22%2F%3E%3Ccircle%20cx%3D%2222.1%22%20cy%3D%22384.2%22%20r%3D%223.4%22%20fill%3D%22%23ffd0ef%22%20opacity%3D%22.92%22%2F%3E%3Ccircle%20cx%3D%2221.4%22%20cy%3D%22383.4%22%20r%3D%221.5%22%20fill%3D%22%23fff%22%20opacity%3D%220.95%22%2F%3E%3C%2Fsvg%3E");
+      --ny-r-b: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2240%22%20height%3D%22430%22%20viewBox%3D%220%200%2040%20430%22%3E%3Cpath%20d%3D%22M%2012%200%20Q%2037%2043.0%2012%2086%20Q%2037%20129.0%2012%20172%20Q%2037%20215.0%2012%20258%20Q%2037%20301.0%2012%20344%20Q%2037%20387.0%2012%20430%22%20fill%3D%22none%22%20stroke%3D%22%230c3016%22%20stroke-width%3D%225.5%22%20stroke-linecap%3D%22round%22%2F%3E%3Cpath%20d%3D%22M%2012%200%20Q%2037%2043.0%2012%2086%20Q%2037%20129.0%2012%20172%20Q%2037%20215.0%2012%20258%20Q%2037%20301.0%2012%20344%20Q%2037%20387.0%2012%20430%22%20fill%3D%22none%22%20stroke%3D%22%233ec25c%22%20stroke-width%3D%222.6%22%20stroke-linecap%3D%22round%22%2F%3E%3Ccircle%20cx%3D%2224.5%22%20cy%3D%2243.0%22%20r%3D%2215%22%20fill%3D%22%237a3030%22%20opacity%3D%22.16%22%2F%3E%3Crect%20x%3D%2232.3%22%20y%3D%2239.6%22%20width%3D%224.4%22%20height%3D%226.8%22%20rx%3D%221.3%22%20fill%3D%22%23241c14%22%2F%3E%3Ccircle%20cx%3D%2224.5%22%20cy%3D%2243.0%22%20r%3D%2210%22%20fill%3D%22%237a3030%22%2F%3E%3Ccircle%20cx%3D%2222.1%22%20cy%3D%2240.2%22%20r%3D%223.4%22%20fill%3D%22%23c08080%22%20opacity%3D%22.92%22%2F%3E%3Ccircle%20cx%3D%2221.4%22%20cy%3D%2239.4%22%20r%3D%221.5%22%20fill%3D%22%23fff%22%20opacity%3D%220.4%22%2F%3E%3Ccircle%20cx%3D%2224.5%22%20cy%3D%22129.0%22%20r%3D%2215%22%20fill%3D%22%23ffd23a%22%20opacity%3D%22.34%22%2F%3E%3Crect%20x%3D%2232.3%22%20y%3D%22125.6%22%20width%3D%224.4%22%20height%3D%226.8%22%20rx%3D%221.3%22%20fill%3D%22%23241c14%22%2F%3E%3Ccircle%20cx%3D%2224.5%22%20cy%3D%22129.0%22%20r%3D%2210%22%20fill%3D%22%23ffd23a%22%2F%3E%3Ccircle%20cx%3D%2222.1%22%20cy%3D%22126.2%22%20r%3D%223.4%22%20fill%3D%22%23fff0b8%22%20opacity%3D%22.92%22%2F%3E%3Ccircle%20cx%3D%2221.4%22%20cy%3D%22125.4%22%20r%3D%221.5%22%20fill%3D%22%23fff%22%20opacity%3D%220.95%22%2F%3E%3Ccircle%20cx%3D%2224.5%22%20cy%3D%22215.0%22%20r%3D%2215%22%20fill%3D%22%23246b3c%22%20opacity%3D%22.16%22%2F%3E%3Crect%20x%3D%2232.3%22%20y%3D%22211.6%22%20width%3D%224.4%22%20height%3D%226.8%22%20rx%3D%221.3%22%20fill%3D%22%23241c14%22%2F%3E%3Ccircle%20cx%3D%2224.5%22%20cy%3D%22215.0%22%20r%3D%2210%22%20fill%3D%22%23246b3c%22%2F%3E%3Ccircle%20cx%3D%2222.1%22%20cy%3D%22212.2%22%20r%3D%223.4%22%20fill%3D%22%236aaa80%22%20opacity%3D%22.92%22%2F%3E%3Ccircle%20cx%3D%2221.4%22%20cy%3D%22211.4%22%20r%3D%221.5%22%20fill%3D%22%23fff%22%20opacity%3D%220.4%22%2F%3E%3Ccircle%20cx%3D%2224.5%22%20cy%3D%22301.0%22%20r%3D%2215%22%20fill%3D%22%233aa0ff%22%20opacity%3D%22.34%22%2F%3E%3Crect%20x%3D%2232.3%22%20y%3D%22297.6%22%20width%3D%224.4%22%20height%3D%226.8%22%20rx%3D%221.3%22%20fill%3D%22%23241c14%22%2F%3E%3Ccircle%20cx%3D%2224.5%22%20cy%3D%22301.0%22%20r%3D%2210%22%20fill%3D%22%233aa0ff%22%2F%3E%3Ccircle%20cx%3D%2222.1%22%20cy%3D%22298.2%22%20r%3D%223.4%22%20fill%3D%22%23d4eaff%22%20opacity%3D%22.92%22%2F%3E%3Ccircle%20cx%3D%2221.4%22%20cy%3D%22297.4%22%20r%3D%221.5%22%20fill%3D%22%23fff%22%20opacity%3D%220.95%22%2F%3E%3Ccircle%20cx%3D%2224.5%22%20cy%3D%22387.0%22%20r%3D%2215%22%20fill%3D%22%237a3464%22%20opacity%3D%22.16%22%2F%3E%3Crect%20x%3D%2232.3%22%20y%3D%22383.6%22%20width%3D%224.4%22%20height%3D%226.8%22%20rx%3D%221.3%22%20fill%3D%22%23241c14%22%2F%3E%3Ccircle%20cx%3D%2224.5%22%20cy%3D%22387.0%22%20r%3D%2210%22%20fill%3D%22%237a3464%22%2F%3E%3Ccircle%20cx%3D%2222.1%22%20cy%3D%22384.2%22%20r%3D%223.4%22%20fill%3D%22%23c080a8%22%20opacity%3D%22.92%22%2F%3E%3Ccircle%20cx%3D%2221.4%22%20cy%3D%22383.4%22%20r%3D%221.5%22%20fill%3D%22%23fff%22%20opacity%3D%220.4%22%2F%3E%3C%2Fsvg%3E");
+      --ny-fill: linear-gradient(var(--panel), var(--panel));
+    }
+    html.season-ny :is(
+      .dlg-frame,
+      .alert-shot-box,
+      .arcade-frame,
+      .lb-box,
+      .auth-box,
+      .ach-box,
+      .bgames-box,
+      .comm-box,
+      .lore-box,
+      .dayx-congrats-box,
+      .bc-box,
+      .wardrobe-box,
+      .pkg-peek-box,
+      .room-password-box,
+      .retro-create-box,
+      .logs-box,
+      .mon-box,
+      .retro-box,
+      .slides-media,
+      .retro-meme-viewer-box img
+    ) {
+      border-style: solid;
+      border-width: 16px;
+      border-color: transparent;
+      background-color: transparent;
+      background-image: var(--ny-h-a), var(--ny-h-a), var(--ny-l-a), var(--ny-r-a), var(--ny-fill);
+      background-size: 430px 40px, 430px 40px, 40px 430px, 40px 430px, auto;
+      background-position: center top, center bottom, left center, right center, 0 0;
+      background-repeat: repeat-x, repeat-x, repeat-y, repeat-y, no-repeat;
+      background-origin: border-box, border-box, border-box, border-box, padding-box;
+      background-clip: border-box, border-box, border-box, border-box, padding-box;
+      animation: ny-garland 2.8s linear infinite;
+    }
+    html.season-ny .room-password-box,
+    html.season-ny .retro-create-box {
+      --ny-fill: linear-gradient(#1a1f28, #1a1f28);
+    }
+    html.season-ny .logs-box { --ny-fill: linear-gradient(#0d1016, #0d1016); }
+    html.season-ny .mon-box { --ny-fill: linear-gradient(#111217, #111217); }
+    html.season-ny .retro-box {
+      --ny-fill: linear-gradient(180deg, #1a1f28 0%, #151920 100%);
+    }
+    html.season-ny .slides-media,
+    html.season-ny .retro-meme-viewer-box img {
+      --ny-fill: linear-gradient(#11141a, #11141a);
+    }
+    @keyframes ny-garland {
+      0%, 49% {
+        background-image: var(--ny-h-a), var(--ny-h-a), var(--ny-l-a), var(--ny-r-a), var(--ny-fill);
+      }
+      50%, 100% {
+        background-image: var(--ny-h-b), var(--ny-h-b), var(--ny-l-b), var(--ny-r-b), var(--ny-fill);
+      }
+    }
+    html.season-ny .poker-box {
+      border-style: solid;
+      border-width: 16px;
+      border-color: transparent;
+      background-color: transparent;
+      background-image:
+        var(--ny-h-a), var(--ny-h-a), var(--ny-l-a), var(--ny-r-a),
+        linear-gradient(rgba(15, 18, 23, .86), rgba(15, 18, 23, .86)),
+        url("assets/planning-poker-background.png");
+      background-size: 430px 40px, 430px 40px, 40px 430px, 40px 430px, auto, cover;
+      background-position: center top, center bottom, left center, right center, 0 0, center;
+      background-repeat: repeat-x, repeat-x, repeat-y, repeat-y, no-repeat, no-repeat;
+      background-origin: border-box, border-box, border-box, border-box, padding-box, padding-box;
+      background-clip: border-box, border-box, border-box, border-box, padding-box, padding-box;
+      animation: ny-garland-poker 2.8s linear infinite;
+    }
+    @keyframes ny-garland-poker {
+      0%, 49% {
+        background-image:
+          var(--ny-h-a), var(--ny-h-a), var(--ny-l-a), var(--ny-r-a),
+          linear-gradient(rgba(15, 18, 23, .86), rgba(15, 18, 23, .86)),
+          url("assets/planning-poker-background.png");
+      }
+      50%, 100% {
+        background-image:
+          var(--ny-h-b), var(--ny-h-b), var(--ny-l-b), var(--ny-r-b),
+          linear-gradient(rgba(15, 18, 23, .86), rgba(15, 18, 23, .86)),
+          url("assets/planning-poker-background.png");
+      }
+    }
+    html.season-ny #poker.maximized .poker-box {
+      animation: none;
+      border: none;
+      background: linear-gradient(rgba(15, 18, 23, .86), rgba(15, 18, 23, .86)), url("assets/planning-poker-background.png") center / cover, var(--panel);
+    }
+    html.season-ny #retro.maximized .retro-box {
+      animation: none;
+      border: none;
+      background: linear-gradient(180deg, #1a1f28 0%, #151920 100%);
+    }
+    html.season-ny #slides.maximized .slides-media {
+      animation: none;
+      border: none;
+      background: #11141a;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      html.season-ny :is(
+      .dlg-frame,
+      .alert-shot-box,
+      .arcade-frame,
+      .lb-box,
+      .auth-box,
+      .ach-box,
+      .bgames-box,
+      .comm-box,
+      .lore-box,
+      .dayx-congrats-box,
+      .bc-box,
+      .wardrobe-box,
+      .pkg-peek-box,
+      .room-password-box,
+      .retro-create-box,
+      .logs-box,
+      .mon-box,
+      .retro-box,
+      .slides-media,
+      .retro-meme-viewer-box img,
+        .poker-box
+      ) { animation: none; }
+    }
+
   </style>
 </head>
 <body>

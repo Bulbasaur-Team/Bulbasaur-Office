@@ -1,10 +1,13 @@
 import Phaser from "phaser";
+import { applyNewYearSeason } from "./data/newYearSeason";
 import { BootScene } from "./scenes/BootScene";
 import { WorldScene } from "./scenes/WorldScene";
 import { backgroundMusic } from "./ui/BackgroundMusic";
 import { isTouch } from "./ui/TouchControls";
 import { viewportToStage } from "./ui/gameViewport";
 import { initOrientation, onStageChange, stage } from "./ui/orientation";
+
+applyNewYearSeason();
 
 const GW = 1408;
 const GH = 768;

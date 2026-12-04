@@ -1,3 +1,4 @@
+import { isNewYearSeason } from "./newYearSeason";
 import { PROLOGUE_QUEST } from "./prologue";
 import { FRIDGE_QUEST } from "./quests";
 import { PACKAGE_QUEST } from "./packageQuest";
@@ -32,7 +33,14 @@ export const PHONE_CONTACTS: PhoneContact[] = [
   { id: "bulbatech", name: "Бульба С.В.", role: "Технический директор", photo: "assets/ui/bulbatalk/boss-4.png" },
   { id: "accountant", name: "Бульбакоинова И.А.", role: "Бухгалтерия", photo: "assets/ui/bulbatalk/avatar-accountant.png" },
   { id: "driver", name: "Бульруль А.А.", role: "Водитель", photo: "assets/ui/bulbatalk/avatar-driver.png" },
-  { id: "cat", name: "Бульба Кот", role: "Хранитель знаний", photo: "assets/characters/bulba-cat.png" },
+  {
+    id: "cat",
+    name: "Бульба Кот",
+    role: "Хранитель знаний",
+    photo: isNewYearSeason()
+      ? "assets/characters/bulba-cat-ny.png"
+      : "assets/characters/bulba-cat.png",
+  },
   {
     id: "claude",
     name: "Claude",

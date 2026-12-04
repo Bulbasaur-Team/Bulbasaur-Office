@@ -17,20 +17,27 @@ export class BulbaCat {
   private moving = false;
   private walkFrame = 0;
   private walkAcc = 0;
+  /** Насколько шапка торчит над телом — поднимаем бейдж и облачко. */
+  private readonly crownLift: number;
 
   constructor(scene: Phaser.Scene, x: number, y: number, facing = false) {
     this.targetX = x;
     this.targetY = y;
     const idle = BULBA_CAT.textures[0];
     const texH = scene.textures.get(idle).getSourceImage().height;
+    const ref = BULBA_CAT.scaleRefH;
+    const padTop = Math.max(0, texH - ref);
+    const scale = this.targetH / ref;
+    this.crownLift = padTop * scale;
+    const originY = (padTop + ref / 2) / texH;
     this.sprite = scene.add
       .image(x, y, idle)
-      .setScale(this.targetH / texH)
-      .setOrigin(0.5, 0.5)
+      .setScale(scale)
+      .setOrigin(0.5, originY)
       .setFlipX(facing)
       .setDepth(y);
     this.label = scene.add
-      .text(x, y - this.targetH * 0.72, BULBA_CAT.name, {
+      .text(x, y - this.targetH * 0.72 - this.crownLift, BULBA_CAT.name, {
         fontFamily: "Trebuchet MS",
         fontSize: "11px",
         color: "#ffffff",
@@ -68,7 +75,7 @@ export class BulbaCat {
     this.targetX = x;
     this.targetY = y;
     this.sprite.setPosition(x, y).setFlipX(facing).setDepth(y);
-    this.label.setPosition(x, y - this.targetH * 0.72).setDepth(y);
+    this.label.setPosition(x, y - this.targetH * 0.72 - this.crownLift).setDepth(y);
     this.setMoving(moving);
   }
 
@@ -76,7 +83,7 @@ export class BulbaCat {
     const x = Phaser.Math.Linear(this.sprite.x, this.targetX, LERP);
     const y = Phaser.Math.Linear(this.sprite.y, this.targetY, LERP);
     this.sprite.setPosition(x, y).setDepth(y);
-    this.label.setPosition(x, y - this.targetH * 0.72).setDepth(y);
+    this.label.setPosition(x, y - this.targetH * 0.72 - this.crownLift).setDepth(y);
 
     if (!this.moving) return;
     this.walkAcc += delta;
@@ -88,7 +95,7 @@ export class BulbaCat {
 
   /** Якорь для речевого облачка (над головой). */
   bubbleAnchor(): { x: number; y: number } {
-    return { x: this.sprite.x, y: this.sprite.y - this.targetH * 0.55 };
+    return { x: this.sprite.x, y: this.sprite.y - this.targetH * 0.55 - this.crownLift };
   }
 
   destroy(): void {

@@ -11,6 +11,8 @@ import {
   textureKeyForItem,
   WARDROBE_ITEMS,
 } from "../data/wardrobe";
+import { BULBA_CAT } from "../data/bulbaCat";
+import { isNewYearSeason } from "../data/newYearSeason";
 import { publicPath } from "../publicPath";
 import { setBootProgress } from "../ui/BootLoader";
 
@@ -33,7 +35,10 @@ export class BootScene extends Phaser.Scene {
 
       // Ассеты каждой локации лежат в assets/locations/<id>/.
       const dir = publicPath(`assets/locations/${loc.id}`);
-      this.load.image(loc.bg, `${dir}/background.png`);
+      // Новогодний фон главного офиса — копия карты, в неё кладётся ёлка.
+      const bgFile =
+        loc.id === "main-office" && isNewYearSeason() ? "background-ny.png" : "background.png";
+      this.load.image(loc.bg, `${dir}/${bgFile}`);
       if (loc.id === "day-x-hall") {
         this.load.image("day-x-hall-bg-watching", `${dir}/background-watching.png`);
         this.load.image("day-x-hall-overlay-watching", `${dir}/overlay-watching.png`);
@@ -49,8 +54,9 @@ export class BootScene extends Phaser.Scene {
     for (const key of ALL_SPRITES) {
       this.load.image(key, publicPath(`assets/${SPRITE_FILES[key]}`));
     }
-    this.load.image("bulba-cat", publicPath("assets/characters/bulba-cat.png"));
-    this.load.image("bulba-cat-walk", publicPath("assets/characters/bulba-cat-walk.png"));
+    for (let i = 0; i < BULBA_CAT.textures.length; i++) {
+      this.load.image(BULBA_CAT.textures[i], publicPath(BULBA_CAT.files[i]));
+    }
 
     this.load.image(BODY_TEXTURE, publicPath(`assets/${BODY_FILE}`));
     this.load.image(BODY_NO_EARS_TEXTURE, publicPath(`assets/${BODY_NO_EARS_FILE}`));

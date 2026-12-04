@@ -1,6 +1,7 @@
 import { defaultAppearance, type PlayerAppearance } from "../data/wardrobe";
 import { composeAppearanceCanvas, loadWardrobeDomImages } from "../entities/PlayerAvatar";
 import { publicPath } from "../publicPath";
+import { isTouch } from "./device";
 import { screenToStage } from "./orientation";
 
 // Логическое поле игры (px). Канвас масштабируется под экран через CSS.
@@ -163,14 +164,21 @@ export class BulbaJump {
   }
 
   // Тач: левая половина экрана (в координатах сцены) — влево, правая — вправо.
-  // Кнопки UI не перехватываем.
+  // Кнопки UI не перехватываем. После поражения новый тап начинает игру заново:
+  // на телефоне нет Enter, а палец, которым рулили, к этому моменту уже отпущен.
   private onPointerDown = (e: PointerEvent): void => {
-    if (!this.isOpen || this.over) return;
+    if (!this.isOpen) return;
+    if (e.pointerType === "mouse" && e.button !== 0) return;
     const el = e.target as HTMLElement | null;
     if (el?.closest("button")) return;
     e.preventDefault();
+    if (this.over) this.reset();
     this.touches.set(e.pointerId, this.sideFromClient(e.clientX, e.clientY));
-    this.root.setPointerCapture?.(e.pointerId);
+    try {
+      this.root.setPointerCapture(e.pointerId);
+    } catch {
+      // захват не обязателен: сторона всё равно берётся из pointermove
+    }
     this.syncTouch();
   };
 
@@ -193,6 +201,19 @@ export class BulbaJump {
       clientY - window.innerHeight / 2,
     );
     return local.x < 0 ? "left" : "right";
+  }
+
+  private releaseTouches(): void {
+    for (const id of this.touches.keys()) {
+      if (!this.root.hasPointerCapture?.(id)) continue;
+      try {
+        this.root.releasePointerCapture(id);
+      } catch {
+        // палец уже отпущен
+      }
+    }
+    this.touches.clear();
+    this.syncTouch();
   }
 
   private syncTouch(): void {
@@ -249,8 +270,7 @@ export class BulbaJump {
     cancelAnimationFrame(this.raf);
     window.removeEventListener("keydown", this.onKeyDown);
     window.removeEventListener("keyup", this.onKeyUp);
-    this.touches.clear();
-    this.syncTouch();
+    this.releaseTouches();
     this.keyLeft = this.keyRight = false;
     this.root.classList.add("hidden");
     this.onClose?.();
@@ -270,8 +290,7 @@ export class BulbaJump {
     this.shownSpeedLabel = "";
     this.reported = false;
     this.keyLeft = this.keyRight = false;
-    this.touches.clear();
-    this.syncTouch();
+    this.releaseTouches();
     this.px = W / 2;
     this.py = H - 90;
     this.vx = 0;
@@ -502,8 +521,9 @@ export class BulbaJump {
     // кадр с падением рисуется первым, крылья стартуют уже из-под экрана.
     if (this.py > H + PLAYER_H && this.boost?.kind !== "wings" && this.insuranceLeft <= 0) {
       this.over = true;
-      this.touches.clear();
-      this.syncTouch();
+      // Снимаем захват пальца, которым рулили: иначе следующий тап на iOS
+      // может не дойти до нового pointerdown, и рестарт не срабатывает.
+      this.releaseTouches();
       this.finish(Math.floor(this.score));
       this.syncHeliBtn();
     }
@@ -1241,7 +1261,7 @@ export class BulbaJump {
     ctx.fillText(`Результат: ${Math.floor(this.score)}`, W / 2, H / 2 + 16);
     ctx.fillStyle = "#7ac07a";
     ctx.font = "15px 'Trebuchet MS', sans-serif";
-    ctx.fillText("Enter — сыграть ещё раз", W / 2, H / 2 + 48);
+    ctx.fillText(isTouch() ? "Тап — сыграть ещё раз" : "Enter — сыграть ещё раз", W / 2, H / 2 + 48);
   }
 
   private finish(value: number): void {

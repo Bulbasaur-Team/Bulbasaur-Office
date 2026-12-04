@@ -1,13 +1,30 @@
 /** Бульба Кот — общий NPC только в мультиплеере, локация main-office. */
 
+import { isNewYearSeason } from "./newYearSeason";
+
+const NEW_YEAR = isNewYearSeason();
+
 export const BULBA_CAT = {
   id: "bulba-cat",
   name: "Бульба Кот",
   locationId: "main-office",
   /** Экранная высота ≈ чуть больше половины игрока (TARGET_H = 74). */
   targetH: 53,
+  /**
+   * Высота кадра без шапки. Новогодние текстуры выше — масштаб и якорь
+   * считаем от этой высоты, чтобы тело не уменьшалось и не уезжало вниз.
+   */
+  scaleRefH: 256,
   /** Стоя / шаг — чередуем только при движении. */
-  textures: ["bulba-cat", "bulba-cat-walk"] as const,
+  textures: NEW_YEAR
+    ? (["bulba-cat-ny", "bulba-cat-walk-ny"] as const)
+    : (["bulba-cat", "bulba-cat-walk"] as const),
+  files: NEW_YEAR
+    ? ([
+        "assets/characters/bulba-cat-ny.png",
+        "assets/characters/bulba-cat-walk-ny.png",
+      ] as const)
+    : (["assets/characters/bulba-cat.png", "assets/characters/bulba-cat-walk.png"] as const),
   walkFrameMs: 130,
   question: "Мяу?",
   /** Русский ответ на «Мяу?» — в облачке сначала мяуканье, перевод по кнопке. */
