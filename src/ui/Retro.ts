@@ -43,9 +43,30 @@ const STICKER_EMOJI_TITLES: Record<string, string> = {
   "💯": "100%",
   "🌭": "Хотдог",
   "🚀": "Поехали",
+  "🤡": "Клоун",
+  "🎄": "Ёлочка",
 };
-const STICKER_EMOJIS = Object.keys(STICKER_EMOJI_TITLES);
+const TREE_EMOJI = "🎄";
 const MEME_EMOJI = "😂";
+
+/** Ёлочка в меню реакций: 1 декабря — 15 января по московскому календарю. */
+function isTreeEmojiSeason(now = new Date()): boolean {
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone: "Europe/Moscow",
+    month: "numeric",
+    day: "numeric",
+  }).formatToParts(now);
+  const month = Number(parts.find((p) => p.type === "month")?.value);
+  const day = Number(parts.find((p) => p.type === "day")?.value);
+  return month === 12 || (month === 1 && day <= 15);
+}
+
+function stickerEmojiMenu(now = new Date()): string[] {
+  const emojis = Object.keys(STICKER_EMOJI_TITLES);
+  if (isTreeEmojiSeason(now)) return emojis;
+  return emojis.filter((emoji) => emoji !== TREE_EMOJI);
+}
+
 /** Видимый диаметр кружка. Центр метки считается по той же формуле, что и у input[type=range]. */
 const MOOD_THUMB_PX = 32;
 
@@ -151,7 +172,9 @@ export class Retro implements KeyConsumer {
   /** Черновик формы стикера — сохраняется между рендерами. */
   private compose: { board: string; mode: "add" | "edit"; stickerId?: string; text: string } | null = null;
   private reactMenu: HTMLElement | null = null;
+  private reactionWho: HTMLElement | null = null;
   private onDocClickCloseMenu: ((e: MouseEvent) => void) | null = null;
+  private readonly hideReactionWhoOnScroll = (): void => this.hideReactionWho();
   private boardResizeObs: ResizeObserver | null = null;
   private dragStickerId: string | null = null;
   private memeViewer = document.getElementById("retroMemeViewer")!;
@@ -266,6 +289,7 @@ export class Retro implements KeyConsumer {
     this.selectedStickers.clear();
     this.compose = null;
     this.hideReactMenu();
+    this.hideReactionWho();
     this.disconnectBoardFit();
     this.closeMemeViewer();
     this.stopTimer();
@@ -372,6 +396,7 @@ export class Retro implements KeyConsumer {
     this.selectedStickers.clear();
     this.compose = null;
     this.hideReactMenu();
+    this.hideReactionWho();
     this.disconnectBoardFit();
     this.stopTimer();
     this.facilDeadline = 0;
@@ -567,6 +592,7 @@ export class Retro implements KeyConsumer {
 
   private renderRoom(): void {
     const state = this.state!;
+    this.hideReactionWho();
     this.roomNameEl.textContent = state.name;
     this.readonlyEl.classList.toggle("hidden", !state.readOnly);
     this.renderStepper();
@@ -997,7 +1023,7 @@ export class Retro implements KeyConsumer {
       el.oncontextmenu = (e) => {
         e.preventDefault();
         e.stopPropagation();
-        this.showReactMenu(e.clientX, e.clientY, "sticker", sticker.id, STICKER_EMOJIS);
+        this.showReactMenu(e.clientX, e.clientY, "sticker", sticker.id, stickerEmojiMenu());
       };
       if (sticker.mine) {
         const actions = document.createElement("div");
@@ -1047,21 +1073,56 @@ export class Retro implements KeyConsumer {
     const myLogin = getLogin();
     for (const data of reactions) {
       if (!data.count) continue;
+      const wrap = document.createElement("span");
+      wrap.className = "retro-react-wrap";
       const btn = document.createElement("button");
       const mine = !!data.logins.includes(myLogin ?? "");
       btn.className = "retro-react" + (mine ? " mine" : "");
       btn.textContent = `${data.emoji} ${data.count}`;
-      btn.title = data.logins.join(", ");
       btn.disabled = readOnly;
+      const who = data.logins.filter(Boolean).join(", ");
+      if (who) {
+        const show = () => this.showReactionWho(wrap, who);
+        wrap.addEventListener("mouseenter", show);
+        wrap.addEventListener("mouseleave", () => this.hideReactionWho());
+        btn.addEventListener("focus", show);
+        btn.addEventListener("blur", () => this.hideReactionWho());
+      }
       if (!readOnly) {
         btn.onclick = (e) => {
           e.stopPropagation();
           this.net.react(targetType, targetId, data.emoji);
         };
       }
-      bar.appendChild(btn);
+      wrap.appendChild(btn);
+      bar.appendChild(wrap);
     }
     return bar;
+  }
+
+  /** Список поставивших — сразу при наведении, без паузы нативного title. */
+  private showReactionWho(anchor: HTMLElement, text: string): void {
+    this.hideReactionWho();
+    const tip = document.createElement("div");
+    tip.className = "retro-react-who";
+    tip.textContent = text;
+    document.body.appendChild(tip);
+    const rect = anchor.getBoundingClientRect();
+    const tipRect = tip.getBoundingClientRect();
+    let left = rect.left + rect.width / 2 - tipRect.width / 2;
+    left = Math.max(8, Math.min(left, window.innerWidth - tipRect.width - 8));
+    let top = rect.top - tipRect.height - 6;
+    if (top < 8) top = rect.bottom + 6;
+    tip.style.left = `${left}px`;
+    tip.style.top = `${top}px`;
+    this.reactionWho = tip;
+    window.addEventListener("scroll", this.hideReactionWhoOnScroll, true);
+  }
+
+  private hideReactionWho(): void {
+    window.removeEventListener("scroll", this.hideReactionWhoOnScroll, true);
+    this.reactionWho?.remove();
+    this.reactionWho = null;
   }
 
   private showReactMenu(
@@ -1072,6 +1133,7 @@ export class Retro implements KeyConsumer {
     emojis: string[],
   ): void {
     this.hideReactMenu();
+    this.hideReactionWho();
     const menu = document.createElement("div");
     menu.className = "retro-react-menu";
     menu.style.left = `${x}px`;
