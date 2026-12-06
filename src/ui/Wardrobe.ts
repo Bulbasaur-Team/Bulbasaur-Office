@@ -10,6 +10,7 @@ import {
   CATEGORY_LABELS,
   defaultAppearance,
   groupWardrobeItems,
+  wardrobeItem,
   withSlot,
   type PlayerAppearance,
   type WardrobeCategory,
@@ -193,6 +194,13 @@ export class Wardrobe {
       if (this.balance < item.price) price.classList.add("insufficient");
       price.textContent = `${item.price} BC`;
       meta.appendChild(price);
+    }
+    const shopNote = wardrobeItem(item.code)?.shopNote;
+    if (shopNote) {
+      const note = document.createElement("div");
+      note.className = "wardrobe-card-note";
+      note.textContent = shopNote;
+      meta.appendChild(note);
     }
 
     const actions = document.createElement("div");

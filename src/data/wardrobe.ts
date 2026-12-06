@@ -23,6 +23,8 @@ export interface WardrobeItemDef {
   colorHex?: string;
   /** Имя карточки без цвета («Толстовка») */
   displayName?: string;
+  /** Предупреждение на карточке в магазине */
+  shopNote?: string;
 }
 
 export interface WardrobeColorGroup<T extends { code: string; name: string } = { code: string; name: string }> {
@@ -67,6 +69,13 @@ export const WARDROBE_ITEMS: WardrobeItemDef[] = [
   { code: "hat_wdm_orange_cap", category: "HAT", name: "Оранжевая кепка WDM", file: "wardrobe/hat/hat_wdm_orange_cap.png", colorGroup: "wdm_cap", colorHex: "#d7863a", displayName: "Кепка WDM" },
   { code: "hat_wdm_pink_cap", category: "HAT", name: "Розовая кепка WDM", file: "wardrobe/hat/hat_wdm_pink_cap.png", colorGroup: "wdm_cap", colorHex: "#d76e9d", displayName: "Кепка WDM" },
   { code: "hat_non_la", category: "HAT", name: "Вьетнамская шляпа", file: "wardrobe/hat/hat_non_la.png" },
+  {
+    code: "hat_ny_santa",
+    category: "HAT",
+    name: "Новогодняя шапка",
+    file: "wardrobe/hat/hat_ny_santa.png",
+    shopNote: "Доступна с 1 декабря по 15 января",
+  },
   { code: "glasses_black", category: "GLASSES", name: "Чёрные очки", file: "wardrobe/glasses/glasses_black.png", colorGroup: "glasses", colorHex: "#1a1a1a", displayName: "Очки" },
   { code: "glasses_orange", category: "GLASSES", name: "Оранжевые очки", file: "wardrobe/glasses/glasses_orange.png", colorGroup: "glasses", colorHex: "#ffa028", displayName: "Очки" },
   { code: "glasses_blue", category: "GLASSES", name: "Синие очки", file: "wardrobe/glasses/glasses_blue.png", colorGroup: "glasses", colorHex: "#468cff", displayName: "Очки" },
