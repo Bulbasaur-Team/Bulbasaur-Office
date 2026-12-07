@@ -620,6 +620,18 @@
                  "width":120,
                  "x":650,
                  "y":410
+                }, 
+                {
+                 "height":150,
+                 "id":252,
+                 "name":"fridge",
+                 "opacity":1,
+                 "rotation":0,
+                 "type":"",
+                 "visible":true,
+                 "width":86,
+                 "x":362,
+                 "y":424
                 }],
          "opacity":1,
          "type":"objectgroup",
@@ -1216,7 +1228,7 @@
          "y":0
         }],
  "nextlayerid":9,
- "nextobjectid":252,
+ "nextobjectid":253,
  "orientation":"orthogonal",
  "renderorder":"right-down",
  "tiledversion":"1.12.2",

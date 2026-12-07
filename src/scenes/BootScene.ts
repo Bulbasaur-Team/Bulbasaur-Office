@@ -67,6 +67,8 @@ export class BootScene extends Phaser.Scene {
     for (const def of Object.values(ITEM_TYPES)) {
       this.load.image(def.texture, publicPath(`assets/items/${def.file}`));
     }
+    this.load.image("snow-splat", publicPath("assets/items/snow-splat.png"));
+    this.load.image("snow-hit", publicPath("assets/items/snow-hit.png"));
 
     for (const { key, file } of CLOCK_ASSETS) {
       this.load.image(key, publicPath(`assets/${file}`));

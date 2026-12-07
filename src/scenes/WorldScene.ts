@@ -36,6 +36,8 @@ import { RemotePlayer } from "../entities/RemotePlayer";
 import { PlayerAvatar } from "../entities/PlayerAvatar";
 import { BODY_TEXTURE, defaultAppearance, type PlayerAppearance } from "../data/wardrobe";
 import { ItemsManager, type ObstacleCircle } from "../entities/ItemsManager";
+import { Snowballs, type SnowTarget } from "../entities/Snowballs";
+import { SNOWBALL } from "../data/snowball";
 import { WallClock } from "../entities/WallClock";
 import { BulbaCat } from "../entities/BulbaCat";
 import { BeachQuestNpc } from "../entities/BeachQuestNpc";
@@ -220,6 +222,8 @@ export class WorldScene extends Phaser.Scene {
   private monitorRect: Rect | null = null;       // мониторы с графиками в комнате мониторинга (объект "monitor")
   private pokerRect: Rect | null = null;         // прямоугольник столов для Planning Poker в дата-центре (объект "poker")
   private coffeeRect: Rect | null = null;        // выдача чашки кофе на кухне чилл-зоны (объект "coffee")
+  private fridgeRect: Rect | null = null;        // холодильник со снежками на кухне чилл-зоны (объект "fridge")
+  private snow!: Snowballs;
   private computerRect: Rect | null = null;      // ретро-ПК в дата-центре (объект "computer")
   private laptopRects: Rect[] = [];              // ноутбуки в главном офисе (laptop1..laptop4)
   private projectorRect: Rect | null = null;     // зона проектора в главном офисе (объект "projector")
@@ -266,6 +270,19 @@ export class WorldScene extends Phaser.Scene {
     this.router = new KeyboardRouter();
     this.loader = new LocationLoader(this, this.walls, TARGET_H, DEPTH.doorOverlay);
     this.items = new ItemsManager(this);
+    this.snow = new Snowballs(this);
+    this.snow.setHooks({
+      onLand: (throwId, x, y) => {
+        if (this.multiplayer) this.realtime.snowballLand(throwId, x, y);
+      },
+      onHit: (throwId, targetId, offsetX, offsetY) => {
+        const expiresAt = Date.now() + SNOWBALL.playerTtlMs;
+        this.remotePlayers.get(targetId)?.setSnowPatch(throwId, offsetX, offsetY, expiresAt);
+        if (this.multiplayer) this.realtime.snowballHit(throwId, targetId, offsetX, offsetY);
+      },
+    });
+    this.input.on("pointermove", () => this.snow.armAim());
+    this.input.on("pointerdown", () => this.snow.armAim());
 
     this.bubble = new SpeechBubble(this);
     this.projector = new Projector(this, (slides, index) => {
@@ -856,6 +873,7 @@ export class WorldScene extends Phaser.Scene {
     this.items.onDrop = (itemId, itemType, x, y) => this.realtime.itemDrop(itemId, itemType, x, y);
     this.items.onPlace = (itemId, itemType, table, x, y) => this.realtime.itemPlace(itemId, itemType, table, x, y);
     this.items.onGone = (itemId) => this.realtime.itemGone(itemId);
+    this.items.onSnowTake = () => this.realtime.snowballTake();
     this.realtime.connect({
       onOpen: () => {
         this.sendJoin();
@@ -880,6 +898,32 @@ export class WorldScene extends Phaser.Scene {
         this.remotePlayers.get(id)?.setHeldItem(itemType);
       },
       onItemReleased: (id) => this.remotePlayers.get(id)?.setHeldItem(null),
+      onSnowballThrown: (throwId, _sessionId, x, y, angle, facing) => {
+        if (this.snow.hasFlight(throwId)) return;
+        this.snow.launch(throwId, x, y, facing, angle, false);
+      },
+      onSnowballHit: (throwId, targetId, targetLogin, offsetX, offsetY, expiresAt) => {
+        this.snow.dismissFlight(throwId);
+        const remote = this.remotePlayers.get(targetId);
+        if (remote) {
+          remote.setSnowPatch(throwId, offsetX, offsetY, expiresAt);
+          return;
+        }
+        if (targetLogin && targetLogin === api.getLogin()) {
+          this.avatar?.setSnowPatch(throwId, offsetX, offsetY, expiresAt);
+        }
+      },
+      onSnowballLand: (throwId, x, y, expiresAt) => {
+        this.snow.dismissFlight(throwId);
+        this.snow.addSplat(throwId, x, y, expiresAt);
+      },
+      onSnowSplats: (splats) => this.snow.applySplatSnapshot(splats),
+      onSnowSplatRemoved: (throwId) => this.snow.removeSplat(throwId),
+      onSnowHitRemoved: (targetId, throwId) => {
+        const remote = this.remotePlayers.get(targetId);
+        if (remote) remote.clearSnowPatch(throwId);
+        else this.avatar?.clearSnowPatch(throwId);
+      },
       onPokerRooms: (active, history) => this.poker.onRooms(active, history),
       onPokerState: (state) => this.poker.onState(state),
       onPokerClosed: () => this.poker.onClosed(),
@@ -1021,6 +1065,9 @@ export class WorldScene extends Phaser.Scene {
     if (player.heldItemType) {
       remote.setHeldItem(player.heldItemType);
       if (player.heldItemId) this.items.applyHeldByOther(player.heldItemId);
+    }
+    for (const patch of player.snow ?? []) {
+      remote.setSnowPatch(patch.throwId, patch.offsetX, patch.offsetY, patch.expiresAt);
     }
   }
 
@@ -1242,7 +1289,7 @@ export class WorldScene extends Phaser.Scene {
     this.immersiveLoc = !!cfg.isParking || !!cfg.isFirstPerson;
     this.dayXHallEntered = cfg.id !== "day-x-hall" ? false : this.dayXHallEntered;
 
-    const { npcs, doors, spawns, interactions, rects, items, physicsWalls, tableRects, routes } = this.loader.load(cfg, index, this.chosen.id, this.multiplayer);
+    const { npcs, doors, spawns, interactions, rects, items, physicsWalls, collisionWalls, tableRects, routes } = this.loader.load(cfg, index, this.chosen.id, this.multiplayer);
     this.npcs = npcs;
     this.syncBulbaCat(cfg.id, routes.get(BULBA_CAT.id));
     this.thoughtBubbles.forEach((b) => b.destroy());
@@ -1266,6 +1313,7 @@ export class WorldScene extends Phaser.Scene {
     this.monitorRect = embedded ? null : rects.get("monitor") ?? null;
     this.pokerRect = embedded ? null : rects.get("poker") ?? null;
     this.coffeeRect = rects.get("coffee") ?? null;
+    this.fridgeRect = rects.get("fridge") ?? null;
     // На последнем уровне вложенности компьютер — просто предмет обстановки: так рекурсия
     // обрывается (см. embed.ts).
     this.computerRect = computerEnabled ? rects.get("computer") ?? null : null;
@@ -1284,6 +1332,7 @@ export class WorldScene extends Phaser.Scene {
     const clockAt = interactions.get("clock");
     if (clockAt) this.wallClock = new WallClock(this, clockAt.x, clockAt.y);
     this.items.load(items, physicsWalls, tableRects, cfg.id);
+    this.snow.bind(cfg.id, physicsWalls.concat(collisionWalls));
     // Вне главного офиса общий проектор не рисуем; при возврате стейт придёт по WS
     // (или останется локальным в одиночке, если ещё не выключали).
     if (!this.projectorRect && this.projectorOn) {
@@ -1600,6 +1649,20 @@ export class WorldScene extends Phaser.Scene {
     const carrying = this.items.carrying();
     if (carrying && this.items.carriedIsQuestPackage()) {
       this.showPrompt("Посылку можно сдать водителю на парковке", this.player.x, this.player.y);
+    } else if (carrying && this.items.carriedIsSnowball()
+        && this.fridgeRect && this.nearRect(this.fridgeRect) && this.items.snowStock < 100) {
+      this.showPrompt(
+        "Пробел / Enter — взять снежок",
+        this.fridgeRect.x + this.fridgeRect.w / 2,
+        this.fridgeRect.y + this.fridgeRect.h,
+      );
+    } else if (carrying && this.items.carriedIsSnowball()) {
+      const deg = Math.round(this.snow.angleDeg());
+      this.showPrompt(
+        `Пробел / Enter — бросить снежок ×${this.items.snowStock} (${deg}°)`,
+        this.player.x,
+        this.player.y,
+      );
     } else if (carrying && !this.items.carriedIsCoffee()) {
       this.showPrompt("Пробел / Enter — бросить предмет", this.player.x, this.player.y);
     } else if (carrying && this.items.canPlaceCarried(this.player.x, this.player.y)) {
@@ -1710,6 +1773,12 @@ export class WorldScene extends Phaser.Scene {
           this.computerRect.x + this.computerRect.w / 2,
           this.computerRect.y + this.computerRect.h,
         );
+      } else if (this.fridgeRect && !carrying && this.nearRect(this.fridgeRect)) {
+        this.showPrompt(
+          "Пробел / Enter — взять снежок",
+          this.fridgeRect.x + this.fridgeRect.w / 2,
+          this.fridgeRect.y + this.fridgeRect.h,
+        );
       } else if (this.coffeeRect && !carrying && this.nearRect(this.coffeeRect)) {
         this.showPrompt(
           "Пробел / Enter — получить чашку кофе",
@@ -1739,6 +1808,35 @@ export class WorldScene extends Phaser.Scene {
     for (const rp of this.remotePlayers.values()) obstacles.push({ x: rp.x, y: rp.y, r: BODY_RADIUS });
     this.items.update(delta, player, obstacles);
     this.items.carry(this.player.x, this.player.y);
+    if (this.items.carriedIsSnowball()) {
+      this.snow.sample(this.input.activePointer.y, this.scale.height);
+    }
+    this.snow.update(delta, this.snowTargets());
+    if (this.items.carriedIsSnowball() && this.player.visible) {
+      this.snow.showAim(this.player.x, this.player.y, this.player.flipX, this.snowTargets());
+    } else {
+      this.snow.hideAim();
+    }
+  }
+
+  private snowTargets(): SnowTarget[] {
+    const targets: SnowTarget[] = [];
+    for (const [id, remote] of this.remotePlayers) {
+      targets.push({ id, x: remote.x, y: remote.y, facingRight: remote.facingRight });
+    }
+    return targets;
+  }
+
+  private throwSnowball(): void {
+    const itemId = this.items.takeSnowball();
+    if (!itemId) return;
+    const throwId = `throw-${Math.random().toString(36).slice(2, 10)}`;
+    const facing = this.player.flipX;
+    const angle = Math.round(this.snow.angleDeg());
+    this.snow.launch(throwId, this.player.x, this.player.y, facing, angle, true);
+    if (this.multiplayer) {
+      this.realtime.snowballThrow(throwId, itemId, Math.round(this.player.x), Math.round(this.player.y), angle, facing);
+    }
   }
 
   // Действие по Space/Enter рядом с объектом. Приоритет: предмет в лапах (поставить) →
@@ -1757,6 +1855,13 @@ export class WorldScene extends Phaser.Scene {
       if (this.items.carriedIsQuestPackage()) {
         // Квестовую посылку нельзя бросить — только сдать водителю на парковке.
         // Не перехватываем Space: можно взаимодействовать с NPC и объектами.
+      } else if (this.items.carriedIsSnowball()) {
+        if (this.fridgeRect && this.nearRect(this.fridgeRect) && this.items.snowStock < 100
+            && this.items.giveSnowball(this.player.x, this.player.y)) {
+          return true;
+        }
+        this.throwSnowball();
+        return true;
       } else if (this.items.carriedIsCoffee()) {
         // Чашку можно поставить только на свободное место на столе рядом; иначе не
         // мешаем другим действиям (можно, например, донести кофе до двери).
@@ -1864,6 +1969,10 @@ export class WorldScene extends Phaser.Scene {
       return true;
     }
     // Занятые лапы — кофемашина молчит, и клавиша уходит дальше (например, в дверь).
+    if (this.fridgeRect && this.nearRect(this.fridgeRect)
+        && this.items.giveSnowball(this.player.x, this.player.y)) {
+      return true;
+    }
     if (this.coffeeRect && this.nearRect(this.coffeeRect)
         && this.items.giveCoffee(this.player.x, this.player.y)) {
       return true;
@@ -1898,6 +2007,7 @@ export class WorldScene extends Phaser.Scene {
       this.avatar.setVisible(this.player.visible);
       this.avatar.container.setAngle(this.player.angle);
       this.avatar.container.setScale(1, this.player.scaleY / this.playerBaseScale);
+      this.avatar.updateSnow(Date.now());
     }
   }
 

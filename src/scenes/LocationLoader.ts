@@ -22,6 +22,7 @@ export interface LoadedLocation {
   rects: Map<string, Rect>;          // прямоугольные объекты слоя interactions (напр. "tvScreen")
   items: PlacedItemDef[];            // физичные предметы (слой items, имя точки = тип предмета)
   physicsWalls: Rect[];              // стены для предметов (слой collisions_physics)
+  collisionWalls: Rect[];            // стены игрока (слой collision) — снежок бьётся и о них
   tableRects: Rect[];                // столы для чашки кофе (слой tables)
   routes: Map<string, Spawn[]>;      // маршруты NPC (слой routes, polyline, имя = id маршрута)
 }
@@ -59,11 +60,11 @@ export class LocationLoader {
     }
 
     const empty = () => new Map<string, Spawn>();
-    const { doors, spawns, interactions, rects, items, physicsWalls, tableRects, routes } = cfg.map
+    const { doors, spawns, interactions, rects, items, physicsWalls, collisionWalls, tableRects, routes } = cfg.map
       ? this.buildFromMap(cfg.map)
       : {
           doors: empty(), spawns: empty(), interactions: empty(),
-          rects: new Map<string, Rect>(), items: [], physicsWalls: [], tableRects: [],
+          rects: new Map<string, Rect>(), items: [], physicsWalls: [], collisionWalls: [], tableRects: [],
           routes: new Map<string, Spawn[]>(),
         };
 
@@ -73,7 +74,7 @@ export class LocationLoader {
           .map((char) => ({ char, ...(spawns.get(char.id) ?? { x: 0, y: 0 }) }));
     for (const npc of npcs) this.addNpc(npc);
 
-    return { npcs, doors, spawns, interactions, rects, items, physicsWalls, tableRects, routes };
+    return { npcs, doors, spawns, interactions, rects, items, physicsWalls, collisionWalls, tableRects, routes };
   }
 
   background(): Phaser.GameObjects.Image | null {
@@ -95,6 +96,7 @@ export class LocationLoader {
     rects: Map<string, Rect>;
     items: PlacedItemDef[];
     physicsWalls: Rect[];
+    collisionWalls: Rect[];
     tableRects: Rect[];
     routes: Map<string, Spawn[]>;
   } {
@@ -104,10 +106,11 @@ export class LocationLoader {
     const rects = new Map<string, Rect>();
     const items: PlacedItemDef[] = [];
     const physicsWalls: Rect[] = [];
+    const collisionWalls: Rect[] = [];
     const tableRects: Rect[] = [];
     const routes = new Map<string, Spawn[]>();
     if (!this.scene.cache.tilemap.exists(mapKey)) {
-      return { doors, spawns, interactions, rects, items, physicsWalls, tableRects, routes };
+      return { doors, spawns, interactions, rects, items, physicsWalls, collisionWalls, tableRects, routes };
     }
 
     const map = this.scene.make.tilemap({ key: mapKey });
@@ -118,6 +121,7 @@ export class LocationLoader {
       const rect = this.scene.add.rectangle((o.x ?? 0) + w / 2, (o.y ?? 0) + h / 2, w, h);
       this.scene.physics.add.existing(rect, true);
       this.walls.add(rect);
+      if (w > 0 && h > 0) collisionWalls.push({ x: o.x ?? 0, y: o.y ?? 0, w, h });
     });
 
     const readPoints = (layer: string, into: Map<string, Spawn>) =>
@@ -175,7 +179,7 @@ export class LocationLoader {
       if (pts.length >= 2) routes.set(o.name, pts);
     });
 
-    return { doors, spawns, interactions, rects, items, physicsWalls, tableRects, routes };
+    return { doors, spawns, interactions, rects, items, physicsWalls, collisionWalls, tableRects, routes };
   }
 
   private addNpc(npc: PlacedNpc): void {

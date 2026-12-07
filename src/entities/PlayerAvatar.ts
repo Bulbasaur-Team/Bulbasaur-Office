@@ -18,6 +18,7 @@ import { publicPath } from "../publicPath";
 export class PlayerAvatar {
   readonly container: Phaser.GameObjects.Container;
   private layers = new Map<string, Phaser.GameObjects.Image>();
+  private snow = new Map<string, { img: Phaser.GameObjects.Image; ox: number; oy: number; expiresAt: number }>();
   private appearance: PlayerAppearance;
   private baseScale: number;
   private flipped = false;
@@ -47,10 +48,40 @@ export class PlayerAvatar {
     this.container.setPosition(x, y);
   }
 
+  get facingRight(): boolean {
+    return this.flipped;
+  }
+
   setFlipX(flip: boolean): void {
     this.flipped = flip;
     for (const img of this.layers.values()) {
       img.setFlipX(flip);
+    }
+    this.layoutSnow();
+  }
+
+  /** Снежок, прилипший в месте попадания. ox — в системе неперевёрнутого спрайта. */
+  setSnowPatch(throwId: string, ox: number, oy: number, expiresAt: number): void {
+    const prev = this.snow.get(throwId);
+    prev?.img.destroy();
+    this.snow.delete(throwId);
+    if (!this.scene.textures.exists("snow-hit")) return;
+    const img = this.scene.add.image(0, 0, "snow-hit").setOrigin(0.5, 0.5);
+    this.container.add(img);
+    this.snow.set(throwId, { img, ox, oy, expiresAt });
+    this.layoutSnow();
+  }
+
+  clearSnowPatch(throwId: string): void {
+    const patch = this.snow.get(throwId);
+    if (!patch) return;
+    patch.img.destroy();
+    this.snow.delete(throwId);
+  }
+
+  updateSnow(now: number): void {
+    for (const [throwId, patch] of this.snow) {
+      if (now >= patch.expiresAt) this.clearSnowPatch(throwId);
     }
   }
 
@@ -82,7 +113,15 @@ export class PlayerAvatar {
     return this.targetH / src.height;
   }
 
+  private layoutSnow(): void {
+    for (const patch of this.snow.values()) {
+      patch.img.setPosition(this.flipped ? -patch.ox : patch.ox, patch.oy);
+      patch.img.setFlipX(this.flipped);
+    }
+  }
+
   private rebuild(): void {
+    for (const patch of this.snow.values()) this.container.remove(patch.img);
     for (const img of this.layers.values()) {
       img.destroy();
     }
@@ -101,6 +140,8 @@ export class PlayerAvatar {
       this.container.addAt(img, z++);
       this.layers.set(slot, img);
     }
+    for (const patch of this.snow.values()) this.container.add(patch.img);
+    this.layoutSnow();
   }
 
   private textureForSlot(slot: keyof PlayerAppearance): string | null {

@@ -71,6 +71,19 @@ export const ITEM_TYPES: Record<string, ItemTypeDef> = {
     ttlMs: 30 * 60 * 1000,
     alwaysOnTop: true,
   },
+  /** Снежок из холодильника: в лапах, бросается отдельно баллистикой. */
+  snowball: {
+    texture: "item-snowball",
+    file: "snowball.png",
+    radius: 11,
+    bounce: 0,
+    drag: 1,
+    kickMin: 0,
+    kickMax: 0,
+    hopFactor: 0,
+    kickable: false,
+    grabbable: false,
+  },
   /** Квестовая посылка lost_package — только носить, не бросать. */
   package: {
     texture: "item-package",

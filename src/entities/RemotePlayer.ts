@@ -89,6 +89,18 @@ export class RemotePlayer {
     this.bubble.hide();
   }
 
+  get facingRight(): boolean {
+    return this.avatar.facingRight;
+  }
+
+  setSnowPatch(throwId: string, ox: number, oy: number, expiresAt: number): void {
+    this.avatar.setSnowPatch(throwId, ox, oy, expiresAt);
+  }
+
+  clearSnowPatch(throwId: string): void {
+    this.avatar.clearSnowPatch(throwId);
+  }
+
   setHeldItem(type: string | null): void {
     this.held?.destroy();
     this.held = null;
@@ -108,6 +120,7 @@ export class RemotePlayer {
     this.avatar.setDepth(y);
     this.label.setPosition(x, y - this.targetH * 0.7).setDepth(y);
     this.held?.setPosition(x, y);
+    this.avatar.updateSnow(Date.now());
     this.bubble.update();
   }
 

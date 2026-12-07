@@ -15,6 +15,8 @@ export interface RemoteState {
   facing: boolean;
   heldItemId: string | null;
   heldItemType: string | null;
+  /** Снежки, прилипшие к игроку. */
+  snow?: { throwId: string; offsetX: number; offsetY: number; expiresAt: number }[];
 }
 
 // Предмет, стоящий на столе (виден всем в локации). expiresAt — epoch ms.
@@ -232,6 +234,12 @@ export interface RealtimeHandlers {
   onItemRemoved?: (itemId: string) => void;                     // предмет убрали со стола
   onItemHeld?: (id: string, itemId: string, itemType: string) => void; // игрок взял предмет в лапы
   onItemReleased?: (id: string) => void;                        // игрок освободил лапы
+  onSnowballThrown?: (throwId: string, sessionId: string, x: number, y: number, angle: number, facing: boolean) => void;
+  onSnowballHit?: (throwId: string, targetId: string, targetLogin: string, offsetX: number, offsetY: number, expiresAt: number) => void;
+  onSnowballLand?: (throwId: string, x: number, y: number, expiresAt: number) => void;
+  onSnowSplats?: (splats: { throwId: string; x: number; y: number; expiresAt: number }[]) => void;
+  onSnowSplatRemoved?: (throwId: string) => void;
+  onSnowHitRemoved?: (targetId: string, throwId: string) => void;
   onPokerRooms?: (active: PokerRoomSummary[], history: PokerHistorySummary[]) => void;
   onPokerState?: (state: PokerStateView) => void;
   onPokerClosed?: () => void;
@@ -320,6 +328,22 @@ export class Realtime {
   // У предмета в лапах вышел срок (чашка кофе) — руки свободны.
   itemGone(itemId: string): void {
     this.send({ type: "itemGone", itemId });
+  }
+
+  snowballThrow(throwId: string, itemId: string, x: number, y: number, angle: number, facing: boolean): void {
+    this.send({ type: "snowballThrow", throwId, itemId, x, y, angle, facing });
+  }
+
+  snowballTake(): void {
+    this.send({ type: "snowballTake" });
+  }
+
+  snowballLand(throwId: string, x: number, y: number): void {
+    this.send({ type: "snowballLand", throwId, x, y });
+  }
+
+  snowballHit(throwId: string, targetId: string, offsetX: number, offsetY: number): void {
+    this.send({ type: "snowballHit", throwId, targetId, offsetX, offsetY });
   }
 
   pokerList(): void {
@@ -518,6 +542,20 @@ export class Realtime {
       case "itemRemoved": this.handlers.onItemRemoved?.(msg.itemId); break;
       case "itemHeld": this.handlers.onItemHeld?.(msg.id, msg.itemId, msg.itemType); break;
       case "itemReleased": this.handlers.onItemReleased?.(msg.id); break;
+      case "snowballThrown":
+        this.handlers.onSnowballThrown?.(msg.throwId, msg.sessionId, msg.x, msg.y, msg.angle, !!msg.facing);
+        break;
+      case "snowballHit":
+        this.handlers.onSnowballHit?.(
+          msg.throwId, msg.targetId, msg.targetLogin ?? "", msg.offsetX, msg.offsetY, msg.expiresAt,
+        );
+        break;
+      case "snowballLand":
+        this.handlers.onSnowballLand?.(msg.throwId, msg.x, msg.y, msg.expiresAt);
+        break;
+      case "snowSplats": this.handlers.onSnowSplats?.(msg.splats ?? []); break;
+      case "snowSplatRemoved": this.handlers.onSnowSplatRemoved?.(msg.throwId); break;
+      case "snowHitRemoved": this.handlers.onSnowHitRemoved?.(msg.targetId, msg.throwId); break;
       case "pokerRooms":
         this.handlers.onPokerRooms?.(msg.active ?? msg.rooms ?? [], msg.history ?? []);
         break;

@@ -65,6 +65,10 @@ export class ItemsManager {
   onPlace: ((itemId: string, itemType: string, tableIndex: number, x: number, y: number) => void) | null = null;
   // Предмет в лапах исчез сам (у чашки вышел срок).
   onGone: ((itemId: string) => void) | null = null;
+  // Взял ещё один снежок, первый уже в лапах.
+  onSnowTake: (() => void) | null = null;
+
+  private snowballsInHands = 0;
 
   constructor(private scene: Phaser.Scene) {}
 
@@ -133,6 +137,15 @@ export class ItemsManager {
     return this.carried?.type.tableOnly === true;
   }
 
+  carriedIsSnowball(): boolean {
+    return this.carried?.typeKey === "snowball";
+  }
+
+  /** Сколько снежков в лапах, от 0 до 100. */
+  get snowStock(): number {
+    return this.snowballsInHands;
+  }
+
   // Можно ли прямо сейчас поставить предмет из лап: рядом есть свободное место на столе.
   canPlaceCarried(x: number, y: number): boolean {
     return this.carried?.type.tableOnly === true && this.freeTableNear(x, y) >= 0;
@@ -167,6 +180,39 @@ export class ItemsManager {
     this.carried = item;
     this.onGrab?.(item.id, item.typeKey);
     return true;
+  }
+
+  // Выдать снежок из холодильника. Пока в лапах снежки — копится запас до 100.
+  // false — руки заняты другим предметом или запас полный.
+  giveSnowball(x: number, y: number): boolean {
+    if (this.carried && !this.carriedIsSnowball()) return false;
+    if (this.snowballsInHands >= 100) return false;
+    if (!this.carried) {
+      const id = `snowball-${Math.random().toString(36).slice(2, 10)}`;
+      const item = new PhysicsItem(this.scene, { id, type: "snowball", x, y });
+      this.carried = item;
+      this.snowballsInHands = 1;
+      this.onGrab?.(id, "snowball");
+      return true;
+    }
+    this.snowballsInHands++;
+    this.onSnowTake?.();
+    return true;
+  }
+
+  /**
+   * Один снежок уходит в бросок. Пока запас больше нуля, в лапах остаётся картинка.
+   * onGone не шлём — бросок сам сообщит серверу.
+   */
+  takeSnowball(): string | null {
+    if (!this.carriedIsSnowball() || !this.carried || this.snowballsInHands <= 0) return null;
+    const id = this.carried.id;
+    this.snowballsInHands--;
+    if (this.snowballsInHands === 0) {
+      this.carried.destroy();
+      this.carried = null;
+    }
+    return id;
   }
 
   // Выдать чашку кофе в лапы (кухня чилл-зоны). false — руки заняты.
@@ -218,8 +264,8 @@ export class ItemsManager {
   releaseCarried(x: number, y: number, facing: boolean): boolean {
     const item = this.carried;
     if (!item) return false;
-    // Квестовую посылку нельзя бросить.
-    if (item.typeKey === "package") return false;
+    // Квестовую посылку нельзя бросить. Снежок бросается отдельно, баллистикой.
+    if (item.typeKey === "package" || item.typeKey === "snowball") return false;
 
     if (item.type.tableOnly) {
       const table = this.freeTableNear(x, y);
