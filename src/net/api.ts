@@ -1,3 +1,5 @@
+import type { NewYearGiftState } from "../data/newYearGift";
+
 // Клиент бэкенда: авторизация (логин/пароль -> JWT в localStorage) и лидерборды.
 // Базовый URL берётся из VITE_API_URL (задаётся при сборке), для dev — localhost.
 const API_BASE = import.meta.env.VITE_API_URL ?? "http://localhost:8080";
@@ -744,6 +746,14 @@ async function authedVoid(path: string, init: RequestInit): Promise<void> {
     throw new Error("Сессия истекла — войдите заново");
   }
   if (!res.ok) throw new Error(await errorMessage(res));
+}
+
+export function fetchNewYearGift(): Promise<NewYearGiftState> {
+  return authedJson("/api/new-year/gift");
+}
+
+export function claimNewYearGift(): Promise<NewYearGiftState> {
+  return authedJson("/api/new-year/gift/claim", { method: "POST" });
 }
 
 export function saveDailyProgress(gameId: string, state: DailyProgress): Promise<DailyProgress> {

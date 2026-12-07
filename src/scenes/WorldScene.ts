@@ -55,6 +55,8 @@ import { PasswordChange } from "../ui/PasswordChange";
 import { BulbaCoins, BC_COIN_SRC } from "../ui/BulbaCoins";
 import { Wardrobe } from "../ui/Wardrobe";
 import { Ancestors } from "../ui/Ancestors";
+import { NewYearGift } from "../ui/NewYearGift";
+import { NY_TREE_HINT_AT } from "../data/newYearGift";
 import { QuestController } from "../ui/QuestController";
 import { StoryHint } from "../ui/StoryHint";
 import { StoryIntro } from "../ui/StoryIntro";
@@ -247,6 +249,7 @@ export class WorldScene extends Phaser.Scene {
   private storyIntro!: StoryIntro;
   private driverBubble!: DriverBubble;
   private driverTalkBtn = document.getElementById("driverTalkBtn") as HTMLButtonElement;
+  private nyGift!: NewYearGift;
   private menu!: LocationMenu;
   private exitBtn = document.getElementById("exitBtn") as HTMLButtonElement;
   private exitLabel = document.getElementById("exitLabel") as HTMLSpanElement;
@@ -476,6 +479,7 @@ export class WorldScene extends Phaser.Scene {
     const bcIcon = document.getElementById("bcIcon") as HTMLImageElement | null;
     if (bcIcon) bcIcon.src = BC_COIN_SRC;
     this.ancestors = new Ancestors();
+    this.nyGift = new NewYearGift(this, (balance) => this.setBcBalance(balance));
     this.logs = new Logs();
     this.monitoring = new Monitoring();
     this.computer = new Computer({
@@ -1378,6 +1382,7 @@ export class WorldScene extends Phaser.Scene {
     this.syncEmoteBar();
     this.syncHudPanel();
     this.refreshStoryHint();
+    this.nyGift.onLocation(cfg.id);
   }
 
   // Открыта ли модалка, перехватывающая ввод (диалог, меню игры или окно игры).
@@ -1415,6 +1420,7 @@ export class WorldScene extends Phaser.Scene {
       this.bulbaCoins.isOpen ||
       this.wardrobe.isOpen ||
       this.ancestors.isOpen ||
+      this.nyGift.isOpen ||
       this.logs.isOpen ||
       this.monitoring.isOpen ||
       this.computer.isOpen ||
@@ -1570,6 +1576,7 @@ export class WorldScene extends Phaser.Scene {
 
     // Часы живут по клиентскому времени — тикают и под модалкой.
     this.wallClock?.sync();
+    this.nyGift.syncSprite();
 
     // Модалка / парковка: не крутить анимации и физику предметов под оверлеем.
     // Уходящий пляжный NPC продолжает идти даже под модалкой.
@@ -1580,6 +1587,7 @@ export class WorldScene extends Phaser.Scene {
       this.player.setVelocity(0);
       if (this.atParking) this.layoutDriverOverlays();
       this.prompt.setVisible(false);
+      this.nyGift.hideButton();
       this.showExit(null);
       this.joystick?.setVisible(false);
       return;
@@ -1588,6 +1596,7 @@ export class WorldScene extends Phaser.Scene {
     if (this.modalOpen()) {
       this.player.setVelocity(0);
       this.prompt.setVisible(false);
+      this.nyGift.hideButton();
       this.showExit(null);
       this.joystick?.setVisible(false);
       return;
@@ -1643,6 +1652,7 @@ export class WorldScene extends Phaser.Scene {
     );
 
     this.showExit(this.findExit());
+    this.nyGift.hideButton();
 
     // Только подсказки: сами действия по Space/Enter выполняет консьюмер роутера
     // (tryInteract) — так клавиша, закрывшая меню, не срабатывает повторно в мире.
@@ -1671,6 +1681,10 @@ export class WorldScene extends Phaser.Scene {
       this.showPrompt("Пробел / Enter — поставить чашку", this.player.x, this.player.y);
     } else if (!carrying && this.items.grabbableNear(this.player.x, this.player.y)) {
       this.showPrompt("Пробел / Enter — взять предмет", this.player.x, this.player.y);
+    } else if (this.nyGift.engage(this.player.x, this.player.y)) {
+      const hint = this.nyGift.hint();
+      if (hint) this.showPrompt(hint, NY_TREE_HINT_AT.x, NY_TREE_HINT_AT.y);
+      else this.prompt.setVisible(false);
     } else if (this.projectorRect && this.nearRect(this.projectorRect)) {
       const label = this.projectorOn
         ? "Пробел / Enter — выключить проектор"
@@ -1873,6 +1887,9 @@ export class WorldScene extends Phaser.Scene {
       }
     }
     if (!this.items.carriedIsQuestPackage() && this.items.grabNear(this.player.x, this.player.y)) {
+      return true;
+    }
+    if (this.nyGift.tryActivate(this.player.x, this.player.y)) {
       return true;
     }
     if (this.projectorRect && this.nearRect(this.projectorRect)) {

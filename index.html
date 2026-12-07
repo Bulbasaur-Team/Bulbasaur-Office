@@ -105,6 +105,48 @@
       #driverTalkBtn:hover, #driverTalkBtn.sel { transform: translateX(-50%); }
     }
 
+    #treeGiftBtn {
+      position: fixed; left: 50%; top: 0; z-index: 22;
+      transform: translate(-50%, -50%);
+    }
+    #treeGiftBtn.hidden { display: none; }
+    #treeGiftBtn:hover, #treeGiftBtn.sel { filter: brightness(1.06); transform: translate(-50%, -50%); }
+    #treeGiftBtn:disabled { opacity: .7; cursor: default; }
+    @media (pointer: coarse) {
+      #treeGiftBtn {
+        top: auto; left: 50%;
+        bottom: calc(var(--sb, 0px) + 10px);
+        transform: translateX(-50%);
+        z-index: 31;
+      }
+      #treeGiftBtn:hover, #treeGiftBtn.sel { transform: translateX(-50%); }
+    }
+
+    #nyGift { position: fixed; inset: 0; z-index: 70; background: rgba(8,10,14,.85); display: flex; align-items: center; justify-content: center; padding: 20px; }
+    #nyGiftConfetti {
+      position: absolute; inset: 0; width: 100%; height: 100%;
+      pointer-events: none; z-index: 3;
+    }
+    .ny-gift-box {
+      position: relative; z-index: 1; background: var(--panel); border: 3px solid var(--accent); border-radius: 16px;
+      padding: 22px 26px 18px; width: min(420px, calc(var(--sw) * .92));
+      box-shadow: 0 12px 44px rgba(0,0,0,.55); text-align: center;
+    }
+    .ny-gift-img {
+      width: 126px; height: auto; image-rendering: pixelated; image-rendering: crisp-edges;
+      margin: 10px auto 12px; display: block;
+    }
+    .ny-gift-rewards { list-style: none; margin: 0 0 14px; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+    .ny-gift-reward { font-weight: 700; font-size: 16px; }
+    .ny-gift-reward img {
+      width: 48px; height: 48px; object-fit: contain; image-rendering: pixelated;
+      vertical-align: middle; margin-right: 8px;
+    }
+    .ny-gift-reward img.ny-gift-coin {
+      width: 22px; height: 22px; margin-right: 6px; vertical-align: -4px; border-radius: 50%;
+    }
+    #nyGiftOk { width: 100%; }
+
     /* Облачко реплик водителя — координаты тоже от канваса */
     #driverBubble {
       position: fixed; left: 0; top: 0; z-index: 23;
@@ -2892,6 +2934,7 @@
       .bgames-box,
       .comm-box,
       .lore-box,
+      .ny-gift-box,
       .dayx-congrats-box,
       .bc-box,
       .wardrobe-box,
@@ -2993,6 +3036,7 @@
       .bgames-box,
       .comm-box,
       .lore-box,
+      .ny-gift-box,
       .dayx-congrats-box,
       .bc-box,
       .wardrobe-box,
@@ -3020,6 +3064,7 @@
         <div id="parkingBtns"></div>
       </div>
       <button type="button" id="driverTalkBtn" class="loc-btn hidden">Поговорить с водителем</button>
+      <button type="button" id="treeGiftBtn" class="loc-btn hidden">Забрать подарок</button>
       <div id="driverBubble" class="hidden" aria-live="polite">
         <div id="driverBubbleText"></div>
       </div>
@@ -4070,6 +4115,19 @@
           <div id="passError" class="auth-error"></div>
           <button id="passSubmit" class="auth-submit" type="submit">Сменить пароль</button>
         </form>
+      </div>
+    </div>
+
+    <div id="nyGift" class="hidden">
+      <canvas id="nyGiftConfetti"></canvas>
+      <div class="ny-gift-box">
+        <button class="lb-close" id="nyGiftClose" aria-label="закрыть">
+          <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+        <h2 class="lb-title" id="nyGiftGreeting">С новым 2027 годом!</h2>
+        <img id="nyGiftImg" class="ny-gift-img" alt="Подарок" />
+        <ul id="nyGiftRewards" class="ny-gift-rewards"></ul>
+        <button type="button" id="nyGiftOk" class="loc-btn">Закрыть</button>
       </div>
     </div>
 

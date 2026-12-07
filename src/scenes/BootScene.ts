@@ -13,6 +13,7 @@ import {
 } from "../data/wardrobe";
 import { BULBA_CAT } from "../data/bulbaCat";
 import { isNewYearSeason } from "../data/newYearSeason";
+import { NY_GIFT_FILE, NY_GIFT_TEXTURE } from "../data/newYearGift";
 import { publicPath } from "../publicPath";
 import { setBootProgress } from "../ui/BootLoader";
 
@@ -67,6 +68,7 @@ export class BootScene extends Phaser.Scene {
     for (const def of Object.values(ITEM_TYPES)) {
       this.load.image(def.texture, publicPath(`assets/items/${def.file}`));
     }
+    this.load.image(NY_GIFT_TEXTURE, publicPath(NY_GIFT_FILE));
     this.load.image("snow-splat", publicPath("assets/items/snow-splat.png"));
     this.load.image("snow-hit", publicPath("assets/items/snow-hit.png"));
 
