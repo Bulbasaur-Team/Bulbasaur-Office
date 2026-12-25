@@ -3,6 +3,7 @@ import { composeAppearanceCanvas, loadWardrobeDomImages } from "../entities/Play
 import { publicPath } from "../publicPath";
 import { isTouch } from "./device";
 import { screenToStage } from "./orientation";
+import { fetchLeaderboard, fetchJumpSeason, type LeaderboardEntry } from "../net/api";
 
 // Логическое поле игры (px). Канвас масштабируется под экран через CSS.
 const W = 420;
@@ -80,6 +81,9 @@ const ROCKET_PICKUP_W = R_FIN_OUTER * 2 * ROCKET_PICKUP_SCALE;
 type PlatformType = "box" | "belt" | "fragile" | "safety" | "mover";
 type FlightKind = "heli" | "jet" | "rocket" | "wings";
 type PowerUpKind = "heli" | "jet" | "rocket" | "insurance";
+interface RecordMarker { kind: "season" | "overall"; value: number; login: string; crossed: boolean; celebrate: boolean; }
+interface ConfettiParticle { x: number; y: number; vx: number; vy: number; life: number; color: string; size: number; }
+
 interface Platform {
   x: number;
   y: number;
@@ -146,6 +150,10 @@ export class BulbaJump {
   private speed = SPEED_MARK_MIN * SPEED_FACTOR;
   private shownSpeedLabel = "";
   private freeHeliUsed = false;
+  private recordMarkers: RecordMarker[] = [];
+  private confetti: ConfettiParticle[] = [];
+  private confettiUntil = 0;
+  private recordCelebrationDone = false;
   constructor() {
     this.heliImg.src = publicPath("assets/bulbajump/heli.png");
     this.jetImg.src = publicPath("assets/bulbajump/jetpack.png");
@@ -262,6 +270,7 @@ export class BulbaJump {
     window.addEventListener("keyup", this.onKeyUp);
     cancelAnimationFrame(this.raf);
     this.reset();
+    void this.loadRecordMarkers();
   }
 
   close(): void {
@@ -289,6 +298,10 @@ export class BulbaJump {
     this.speed = SPEED_MARK_MIN * SPEED_FACTOR;
     this.shownSpeedLabel = "";
     this.reported = false;
+    this.confetti = [];
+    this.confettiUntil = 0;
+    this.recordCelebrationDone = false;
+    for (const marker of this.recordMarkers) marker.crossed = false;
     this.keyLeft = this.keyRight = false;
     this.releaseTouches();
     this.px = W / 2;
@@ -315,6 +328,65 @@ export class BulbaJump {
     cancelAnimationFrame(this.raf);
     this.loop();
   }
+
+  private async loadRecordMarkers(): Promise<void> {
+    try {
+      const [overall, season] = await Promise.all([fetchLeaderboard("bulbajump"), fetchJumpSeason()]);
+      const top = (entries: LeaderboardEntry[]): LeaderboardEntry | null => entries.reduce<LeaderboardEntry | null>((best, e) => !best || e.value > best.value ? e : best, null);
+      const markers: RecordMarker[] = [];
+      const overallEntries = overall.entries.length ? overall.entries : (overall.you ? [overall.you] : []);
+      const seasonEntries = season.entries.length ? season.entries : (season.you ? [season.you] : []);
+      const overallTop = top(overallEntries);
+      const seasonTop = top(seasonEntries);
+      for (const entry of overallEntries) markers.push({ kind: "overall", value: entry.value, login: entry.login, crossed: false, celebrate: entry === overallTop });
+      for (const entry of seasonEntries) markers.push({ kind: "season", value: entry.value, login: entry.login, crossed: false, celebrate: entry === seasonTop });
+      this.recordMarkers = markers;
+    } catch (e) { console.warn("Не удалось загрузить отметки рекордов Bulba Jump", e); }
+  }
+  private checkRecordCrossings(previous: number): void {
+    for (const marker of this.recordMarkers) {
+      if (marker.crossed || previous > marker.value || this.score <= marker.value) continue;
+      marker.crossed = true;
+      if (marker.celebrate && !this.recordCelebrationDone) {
+        this.recordCelebrationDone = true;
+        this.startConfetti();
+      }
+    }
+  }
+  private startConfetti(): void { const colors = ["#ffd166", "#ef476f", "#06d6a0", "#4cc9f0", "#c77dff", "#fff"]; for (let i = 0; i < 80; i++) this.confetti.push({ x: W / 2, y: 80, vx: (Math.random() - .5) * 7, vy: Math.random() * -6 - 2, life: 1200, color: colors[i % colors.length], size: 3 + Math.random() * 4 }); this.confettiUntil = performance.now() + 1400; }
+  private drawRecordMarkers(): void {
+    if (!this.recordMarkers.length) return;
+    const ctx = this.ctx;
+    const lineY = SCROLL_LINE;
+    ctx.save();
+    ctx.lineWidth = 2;
+    ctx.setLineDash([8, 6]);
+    ctx.font = "bold 11px sans-serif";
+    ctx.textAlign = "left";
+    for (const marker of this.recordMarkers) {
+      const remaining = marker.value - this.score;
+      // Рекорд расположен в игровом мире на соответствующей высоте. После
+      // прохождения он больше не рисуется.
+      if (remaining <= 0 || remaining > H + 80) continue;
+      const y = lineY - remaining;
+      if (y < -20 || y > H + 20) continue;
+      ctx.strokeStyle = marker.kind === "season" ? "rgba(255,209,102,.9)" : "rgba(76,201,240,.9)";
+      ctx.beginPath();
+      ctx.moveTo(0, y);
+      ctx.lineTo(W, y);
+      ctx.stroke();
+      const label = `${marker.kind === "season" ? "Сезон" : "Общий"} · ${marker.login} · ${Math.round(marker.value)}`;
+      const textWidth = ctx.measureText(label).width;
+      ctx.setLineDash([]);
+      ctx.fillStyle = "rgba(14,22,32,.92)";
+      ctx.fillRect(8, y - 17, textWidth + 14, 16);
+      ctx.fillStyle = marker.kind === "season" ? "#ffd166" : "#4cc9f0";
+      ctx.fillText(label, 15, y - 5);
+      ctx.setLineDash([8, 6]);
+    }
+    ctx.restore();
+  }
+  private drawConfetti(): void { if (!this.confetti.length) return; const ctx = this.ctx; for (const p of this.confetti) { p.x += p.vx; p.y += p.vy; p.vy += .16; p.life -= 16; } this.confetti = this.confetti.filter((p) => p.life > 0); ctx.save(); for (const p of this.confetti) { ctx.globalAlpha = Math.min(1, p.life / 300); ctx.fillStyle = p.color; ctx.fillRect(p.x, p.y, p.size, p.size * 1.6); } ctx.restore(); }
 
   private makePlatform(y: number): Platform {
     const kindRoll = Math.random();
@@ -408,7 +480,7 @@ export class BulbaJump {
       this.lastRenderT = now;
       this.render();
     }
-    if (!this.over) this.raf = requestAnimationFrame(this.loop);
+    if (!this.over || now < this.confettiUntil) this.raf = requestAnimationFrame(this.loop);
   };
 
   private step(): void {
@@ -500,7 +572,9 @@ export class BulbaJump {
     if (this.py < SCROLL_LINE) {
       const dy = SCROLL_LINE - this.py;
       this.py = SCROLL_LINE;
+      const previousScore = this.score;
       this.score += dy;
+      this.checkRecordCrossings(previousScore);
       this.updateStatus();
       this.topY += dy;
       // Сдвиг и выкидывание ниже экрана без filter/map (меньше GC на 90 Hz).
@@ -580,8 +654,10 @@ export class BulbaJump {
     }
 
     for (const p of this.platforms) this.drawPlatform(p);
+    this.drawRecordMarkers();
     this.drawPlayer();
     this.drawBubblePop();
+    this.drawConfetti();
     if (this.over) this.drawGameOver();
     this.syncSpeedHud();
     // Крылья только после кадра, в котором Бульбазавр уже ниже экрана.

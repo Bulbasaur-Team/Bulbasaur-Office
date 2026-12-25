@@ -155,6 +155,13 @@ export class Wardrobe {
     name.className = "wardrobe-card-name";
     name.textContent = group.displayName;
 
+    if (group.variants.some((variant) => wardrobeItem(variant.code)?.exclusive)) {
+      const exclusive = document.createElement("span");
+      exclusive.className = "wardrobe-card-exclusive";
+      exclusive.textContent = "Эксклюзив";
+      name.appendChild(exclusive);
+    }
+
     if (group.variants.length > 1) {
       const swatches = document.createElement("div");
       swatches.className = "wardrobe-color-swatches";

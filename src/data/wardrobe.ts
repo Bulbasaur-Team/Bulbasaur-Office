@@ -25,6 +25,8 @@ export interface WardrobeItemDef {
   displayName?: string;
   /** Предупреждение на карточке в магазине */
   shopNote?: string;
+  /** Эксклюзивный предмет, который появляется в гардеробе только после получения. */
+  exclusive?: boolean;
 }
 
 export interface WardrobeColorGroup<T extends { code: string; name: string } = { code: string; name: string }> {
@@ -46,6 +48,8 @@ export function bodyTextureFor(appearance: PlayerAppearance): string {
 }
 
 export const WARDROBE_ITEMS: WardrobeItemDef[] = [
+  { code: "bottom_ny_pajama", category: "BOTTOM", name: "Новогодняя пижама (низ)", file: "wardrobe/bottom/bottom_ny_pajama.png", exclusive: true },
+  { code: "top_ny_pajama", category: "TOP", name: "Новогодняя пижама (верх)", file: "wardrobe/top/top_ny_pajama.png", exclusive: true },
   { code: "bottom_beach_shorts", category: "BOTTOM", name: "Пляжные шорты", file: "wardrobe/bottom/bottom_beach_shorts.png" },
   { code: "bottom_beige_shorts", category: "BOTTOM", name: "Бежевые шорты", file: "wardrobe/bottom/bottom_beige_shorts.png", colorGroup: "basic_shorts", colorHex: "#c6b092", displayName: "Шорты" },
   { code: "bottom_black_shorts", category: "BOTTOM", name: "Чёрные шорты", file: "wardrobe/bottom/bottom_black_shorts.png", colorGroup: "basic_shorts", colorHex: "#1a1a1a", displayName: "Шорты" },

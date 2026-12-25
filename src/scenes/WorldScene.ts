@@ -37,6 +37,7 @@ import { PlayerAvatar } from "../entities/PlayerAvatar";
 import { BODY_TEXTURE, defaultAppearance, type PlayerAppearance } from "../data/wardrobe";
 import { ItemsManager, type ObstacleCircle } from "../entities/ItemsManager";
 import { Snowballs, type SnowTarget } from "../entities/Snowballs";
+import { Snowfall } from "../effects/Snowfall";
 import { SNOWBALL } from "../data/snowball";
 import { WallClock } from "../entities/WallClock";
 import { BulbaCat } from "../entities/BulbaCat";
@@ -226,6 +227,7 @@ export class WorldScene extends Phaser.Scene {
   private coffeeRect: Rect | null = null;        // выдача чашки кофе на кухне чилл-зоны (объект "coffee")
   private fridgeRect: Rect | null = null;        // холодильник со снежками на кухне чилл-зоны (объект "fridge")
   private snow!: Snowballs;
+  private snowfall!: Snowfall;
   private computerRect: Rect | null = null;      // ретро-ПК в дата-центре (объект "computer")
   private laptopRects: Rect[] = [];              // ноутбуки в главном офисе (laptop1..laptop4)
   private projectorRect: Rect | null = null;     // зона проектора в главном офисе (объект "projector")
@@ -274,6 +276,8 @@ export class WorldScene extends Phaser.Scene {
     this.loader = new LocationLoader(this, this.walls, TARGET_H, DEPTH.doorOverlay);
     this.items = new ItemsManager(this);
     this.snow = new Snowballs(this);
+    this.snowfall = new Snowfall(this);
+    this.snowfall.create();
     this.snow.setHooks({
       onLand: (throwId, x, y) => {
         if (this.multiplayer) this.realtime.snowballLand(throwId, x, y);
@@ -479,7 +483,7 @@ export class WorldScene extends Phaser.Scene {
     const bcIcon = document.getElementById("bcIcon") as HTMLImageElement | null;
     if (bcIcon) bcIcon.src = BC_COIN_SRC;
     this.ancestors = new Ancestors();
-    this.nyGift = new NewYearGift(this, (balance) => this.setBcBalance(balance));
+    this.nyGift = new NewYearGift(this, (balance) => this.setBcBalance(balance), (appearance) => this.applyLocalAppearance(appearance));
     this.logs = new Logs();
     this.monitoring = new Monitoring();
     this.computer = new Computer({
@@ -1337,6 +1341,7 @@ export class WorldScene extends Phaser.Scene {
     if (clockAt) this.wallClock = new WallClock(this, clockAt.x, clockAt.y);
     this.items.load(items, physicsWalls, tableRects, cfg.id);
     this.snow.bind(cfg.id, physicsWalls.concat(collisionWalls));
+    this.snowfall.forLocation(cfg.id);
     // Вне главного офиса общий проектор не рисуем; при возврате стейт придёт по WS
     // (или останется локальным в одиночке, если ещё не выключали).
     if (!this.projectorRect && this.projectorOn) {

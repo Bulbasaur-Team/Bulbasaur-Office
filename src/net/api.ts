@@ -157,8 +157,8 @@ export function submitScore(gameId: string, value: number): Promise<Leaderboard>
   });
 }
 
-export function fetchLeaderboard(gameId: string): Promise<Leaderboard> {
-  return leaderboardRequest(`/api/leaderboard/${gameId}`, { method: "GET" });
+export function fetchLeaderboard(gameId: string, limit = 100): Promise<Leaderboard> {
+  return leaderboardRequest(`/api/leaderboard/${gameId}?limit=${limit}`, { method: "GET" });
 }
 
 export function fetchJumpSeason(): Promise<JumpSeason> {

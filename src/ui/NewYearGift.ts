@@ -42,11 +42,13 @@ export class NewYearGift {
   private error: string | null = null;
   private claiming = false;
   private hintText: string | null = null;
+  private wardrobeRewardCodes: string[] = [];
 
   private root = document.getElementById("nyGift")!;
   private greetingEl = document.getElementById("nyGiftGreeting")!;
   private rewardsEl = document.getElementById("nyGiftRewards")!;
   private button = document.getElementById("treeGiftBtn") as HTMLButtonElement;
+  private equipButton = document.getElementById("nyGiftEquip") as HTMLButtonElement;
   private confetti = document.getElementById("nyGiftConfetti") as HTMLCanvasElement | null;
   private confettiBits: ConfettiBit[] = [];
   private confettiRaf = 0;
@@ -55,10 +57,12 @@ export class NewYearGift {
   constructor(
     private scene: Phaser.Scene,
     private onBalance: (balance: number) => void,
+    private onAppearance: (appearance: import("../data/wardrobe").PlayerAppearance) => void,
   ) {
     (document.getElementById("nyGiftImg") as HTMLImageElement).src = publicPath(NY_GIFT_FILE);
     document.getElementById("nyGiftClose")!.onclick = () => this.close();
     document.getElementById("nyGiftOk")!.onclick = () => this.close();
+    this.equipButton.onclick = () => void this.equipPajama();
     this.button.onclick = () => {
       if (this.phase() === "ready" && !this.claiming && !this.isOpen) void this.claim();
     };
@@ -173,9 +177,10 @@ export class NewYearGift {
   private open(state: NewYearGiftState): void {
     this.greetingEl.textContent = state.greeting;
     this.rewardsEl.replaceChildren();
+    this.wardrobeRewardCodes = state.rewards.filter((reward) => reward.kind === "WARDROBE").map((reward) => reward.code);
     for (const reward of state.rewards) {
       const row = document.createElement("li");
-      row.className = "ny-gift-reward";
+      row.className = `ny-gift-reward ${reward.kind === "WARDROBE" ? "ny-gift-clothing" : "ny-gift-coins"}`;
       if (reward.kind === "COINS") {
         const img = document.createElement("img");
         img.className = "ny-gift-coin";
@@ -190,10 +195,25 @@ export class NewYearGift {
           img.alt = "";
           row.append(img);
         }
+        const badge = document.createElement("span");
+        badge.className = "ny-gift-exclusive";
+        badge.textContent = "Эксклюзив";
+        const details = document.createElement("div");
+        details.className = "ny-gift-reward-details";
+        details.append(badge);
+        row.append(details);
       }
-      row.append(document.createTextNode(reward.title));
+      const title = document.createElement("span");
+      title.className = "ny-gift-reward-title";
+      title.textContent = reward.title;
+      if (reward.kind === "WARDROBE") {
+        row.querySelector(".ny-gift-reward-details")!.append(title);
+      } else {
+        row.append(title);
+      }
       this.rewardsEl.append(row);
     }
+    this.equipButton.classList.toggle("hidden", this.wardrobeRewardCodes.length === 0);
     this.isOpen = true;
     this.root.classList.remove("hidden");
     this.launchConfetti();
@@ -206,6 +226,23 @@ export class NewYearGift {
     this.stopConfetti();
     this.root.classList.add("hidden");
     window.removeEventListener("keydown", this.onKey, true);
+  }
+
+  private async equipPajama(): Promise<void> {
+    this.equipButton.disabled = true;
+    try {
+      let appearance: import("../data/wardrobe").PlayerAppearance | null = null;
+      for (const code of this.wardrobeRewardCodes) {
+        const category = WARDROBE_ITEMS.find((item) => item.code === code)?.category;
+        if (!category) continue;
+        const result = await api.equipWardrobeItem(category, code);
+        appearance = result.appearance;
+      }
+      if (appearance) this.onAppearance(appearance);
+      this.equipButton.textContent = "Надето!";
+    } finally {
+      this.equipButton.disabled = false;
+    }
   }
 
   private launchConfetti(): void {
