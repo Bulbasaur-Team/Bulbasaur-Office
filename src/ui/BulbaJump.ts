@@ -339,7 +339,13 @@ export class BulbaJump {
       const overallTop = top(overallEntries);
       const seasonTop = top(seasonEntries);
       for (const entry of overallEntries) markers.push({ kind: "overall", value: entry.value, login: entry.login, crossed: false, celebrate: entry === overallTop });
-      for (const entry of seasonEntries) markers.push({ kind: "season", value: entry.value, login: entry.login, crossed: false, celebrate: entry === seasonTop });
+      // Если сезонный рекорд совпадает с общей отметкой, оставляем общую.
+      // Так одна и та же высота не получает две линии и подписи.
+      const overallKeys = new Set(overallEntries.map((entry) => `${entry.login}\u0000${entry.value}`));
+      for (const entry of seasonEntries) {
+        if (overallKeys.has(`${entry.login}\u0000${entry.value}`)) continue;
+        markers.push({ kind: "season", value: entry.value, login: entry.login, crossed: false, celebrate: entry === seasonTop });
+      }
       this.recordMarkers = markers;
     } catch (e) { console.warn("Не удалось загрузить отметки рекордов Bulba Jump", e); }
   }
@@ -366,8 +372,8 @@ export class BulbaJump {
     for (const marker of this.recordMarkers) {
       const remaining = marker.value - this.score;
       // Рекорд расположен в игровом мире на соответствующей высоте. После
-      // прохождения он больше не рисуется.
-      if (remaining <= 0 || remaining > H + 80) continue;
+      // прохождения он продолжает двигаться вниз вместе с миром и исчезает
+      // только после выхода за нижнюю границу экрана.
       const y = lineY - remaining;
       if (y < -20 || y > H + 20) continue;
       ctx.strokeStyle = marker.kind === "season" ? "rgba(255,209,102,.9)" : "rgba(76,201,240,.9)";
@@ -375,7 +381,7 @@ export class BulbaJump {
       ctx.moveTo(0, y);
       ctx.lineTo(W, y);
       ctx.stroke();
-      const label = `${marker.kind === "season" ? "Сезон" : "Общий"} · ${marker.login} · ${Math.round(marker.value)}`;
+      const label = `${marker.kind === "season" ? "Рекорд сезона" : "Рекорд"} · ${marker.login} · ${Math.round(marker.value)}`;
       const textWidth = ctx.measureText(label).width;
       ctx.setLineDash([]);
       ctx.fillStyle = "rgba(14,22,32,.92)";
