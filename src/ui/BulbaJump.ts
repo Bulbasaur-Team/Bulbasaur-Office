@@ -1,3 +1,5 @@
+import * as art from "./JumpArt";
+import { JumpOptions } from "./JumpSettings";
 import { defaultAppearance, type PlayerAppearance } from "../data/wardrobe";
 import { composeAppearanceCanvas, loadWardrobeDomImages } from "../entities/PlayerAvatar";
 import { publicPath } from "../publicPath";
@@ -11,7 +13,7 @@ const H = 640;
 
 const GRAVITY = 0.4;
 const JUMP_V = -12;      // скорость отскока от платформы
-const SPRING_MULT = 1.6; // усиление отскока от батута на посылке
+const SPRING_MULT = 1.6; // усиление отскока от батута на платформе
 const MOVE = 5.2;        // горизонтальная скорость
 const PLAYER_H = 50;
 const HALF_W = 22;       // полширины игрока для столкновений
@@ -26,7 +28,7 @@ const STEP_MS = 1000 / 90;   // 90 тиков физики/сек — игра �
 const RENDER_MS = 1000 / 60; // рисуем не чаще 60 fps — на ProMotion 120 Гц иначе двойная нагрузка с Phaser
 
 // Бонусы как в Doodle Jump: подъём на N очков (очко = 1 px набранной высоты).
-// Страховка не поднимает сама: 20 с пузырь и крылья, падение вниз тратит её и даёт взлёт.
+// Страховка не поднимает сама: 25 с пузырь и крылья, падение вниз тратит её и даёт взлёт.
 const HELI_SCORE = 3000;
 const JET_SCORE = 5000;
 const ROCKET_SCORE = 10000;
@@ -39,7 +41,7 @@ const HELI_VY = -7.5;    // постоянная скорость подъёма
 const JET_VY = -10.5;
 const ROCKET_VY = JET_VY * 2; // ракета летит вверх вдвое быстрее ранца
 const WING_VY = -7;
-const INSURANCE_MS = 20_000; // реальное время; множитель скорости его не сжимает
+const INSURANCE_MS = 25_000; // реальное время; множитель скорости его не сжимает
 const POWER_SIZE = 28;   // размер спрайта бонуса на платформе
 const INSURANCE_R = 18;  // радиус пузыря-пикапа
 const BUBBLE_RX = 50;    // пузырь на игроке, пока страховка активна
@@ -78,7 +80,7 @@ const ROCKET_PICKUP_H = 50;
 const ROCKET_PICKUP_SCALE = ROCKET_PICKUP_H / ROCKET_LOCAL_H;
 const ROCKET_PICKUP_W = R_FIN_OUTER * 2 * ROCKET_PICKUP_SCALE;
 
-type PlatformType = "box" | "belt" | "fragile" | "safety" | "mover";
+
 type FlightKind = "heli" | "jet" | "rocket" | "wings";
 type PowerUpKind = "heli" | "jet" | "rocket" | "insurance";
 interface RecordMarker { kind: "season" | "overall"; value: number; login: string; crossed: boolean; celebrate: boolean; }
@@ -88,7 +90,7 @@ interface Platform {
   x: number;
   y: number;
   w: number;        // ширина (у safety — на весь экран)
-  type: PlatformType;
+  type: art.PlatformType;
   vx: number;       // скорость для конвейера
   spring: boolean;  // батут (усиленный отскок)
   powerUp: PowerUpKind | null;
@@ -99,14 +101,31 @@ interface Platform {
   movePhase: number;
 }
 
-// Bulba Jump — аналог Doodle Jump в антураже склада: посылки-платформы,
-// ленты-конвейеры, батуты, хрупкие коробки, лифты, шапочка-вертолёт,
-// реактивный ранец, ракета и страховка. Игрок — текущий аватар с одеждой из гардероба.
 export class BulbaJump {
   isOpen = false;
   onClose: (() => void) | null = null;
   onGameOver: ((value: number) => void) | null = null;
   onLeaderboard: (() => void) | null = null;
+  onBalance?: (balance: number) => void;
+  private options = new JumpOptions(data => {
+    this.onBalance?.(data.balance);
+    const img = this.heliBtn.querySelector("img")!;
+    img.hidden = data.selected !== "default";
+    this.heliBtn.querySelector("canvas")?.remove();
+    if (data.selected !== "default") {
+      const icon = document.createElement("canvas");
+      icon.width = icon.height = 32;
+      art.gear(icon.getContext("2d")!, data.selected, "heli", 0, 0, 32);
+      this.heliBtn.prepend(icon);
+    }
+    if (this.isOpen && this.over) this.render();
+  }, () => {
+    this.options.hide();
+    this.root.inert = false;
+    this.lastT = performance.now();
+    this.loop();
+  });
+
   private reported = false;
 
   private root = document.getElementById("bulbajump")!;
@@ -163,6 +182,13 @@ export class BulbaJump {
     document.getElementById("bjSpeedMax")!.textContent = formatSpeed(SPEED_MARK_MAX);
     document.getElementById("bjClose")!.onclick = () => this.close();
     document.getElementById("bjLb")!.onclick = () => this.onLeaderboard?.();
+    document.getElementById("bjSettings")!.onclick = () => {
+      cancelAnimationFrame(this.raf);
+      this.releaseTouches();
+      this.keyLeft = this.keyRight = false;
+      this.root.inert = true;
+      this.options.open();
+    };
     this.heliBtn.onclick = () => this.useFreeHeli();
     this.root.addEventListener("pointerdown", this.onPointerDown);
     this.root.addEventListener("pointermove", this.onPointerMove);
@@ -238,6 +264,10 @@ export class BulbaJump {
   // Реальное время: игре нужно состояние «зажато/отпущено», поэтому свои
   // keydown/keyup живут только пока окно открыто (вне общего KeyboardRouter).
   private onKeyDown = (e: KeyboardEvent): void => {
+    if (this.options.visible) {
+      if (e.code === "Escape") document.getElementById("bjDone")!.click();
+      return;
+    }
     if (e.code === "ArrowLeft" || e.code === "KeyA") {
       this.keyLeft = true;
       e.preventDefault();
@@ -265,6 +295,7 @@ export class BulbaJump {
     if (!this.wardrobeImages) this.wardrobeImages = await loadWardrobeDomImages();
     this.sprite = composeAppearanceCanvas(appearance, this.wardrobeImages);
     this.isOpen = true;
+    this.options.load();
     this.root.classList.remove("hidden");
     window.addEventListener("keydown", this.onKeyDown);
     window.addEventListener("keyup", this.onKeyUp);
@@ -276,6 +307,8 @@ export class BulbaJump {
   close(): void {
     if (!this.isOpen) return;
     this.isOpen = false;
+    this.options.hide();
+    this.root.inert = false;
     cancelAnimationFrame(this.raf);
     window.removeEventListener("keydown", this.onKeyDown);
     window.removeEventListener("keyup", this.onKeyUp);
@@ -312,7 +345,7 @@ export class BulbaJump {
 
     // Стартовая платформа точно под игроком + заполняем поле вверх.
     this.platforms = [{
-      x: W / 2 - PLAT_W / 2, y: H - 50, w: PLAT_W, type: "box", vx: 0,
+      x: W / 2 - PLAT_W / 2, y: H - 50, w: PLAT_W, type: "normal", vx: 0,
       spring: false, powerUp: null, hits: 0, falling: false, fallVy: 0,
       anchorY: H - 50, movePhase: 0,
     }];
@@ -413,7 +446,7 @@ export class BulbaJump {
       x: Math.random() * (W - PLAT_W),
       y,
       w: PLAT_W,
-      type: belt ? "belt" : fragile ? "fragile" : mover ? "mover" : "box",
+      type: belt ? "belt" : fragile ? "fragile" : mover ? "mover" : "normal",
       vx: belt ? (Math.random() < 0.5 ? -1.5 : 1.5) : 0,
       spring,
       powerUp,
@@ -646,18 +679,7 @@ export class BulbaJump {
 
   private render(): void {
     const ctx = this.ctx;
-    ctx.fillStyle = "#0e1620";
-    ctx.fillRect(0, 0, W, H);
-
-    // Полки склада — горизонтальные линии с лёгким параллаксом по счёту.
-    ctx.strokeStyle = "rgba(255,255,255,0.05)";
-    ctx.lineWidth = 2;
-    for (let y = (this.score * 6) % 56; y < H; y += 56) {
-      ctx.beginPath();
-      ctx.moveTo(0, y);
-      ctx.lineTo(W, y);
-      ctx.stroke();
-    }
+    art.background(ctx, this.options.style, W, H, this.score);
 
     for (const p of this.platforms) this.drawPlatform(p);
     this.drawRecordMarkers();
@@ -675,7 +697,14 @@ export class BulbaJump {
   private drawPlatform(p: Platform): void {
     const ctx = this.ctx;
     const pw = p.w;
-    if (p.type === "belt") {
+    if (p.type === "mover") this.drawMoverRails(p);
+    if (this.options.style !== "default") {
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      if (p.falling) ctx.globalAlpha = 0.55;
+      art.platform(ctx, this.options.style, pw, p.type, p.hits, p.vx, p.movePhase);
+      ctx.restore();
+    } else if (p.type === "belt") {
       ctx.fillStyle = "#2f343c";
       ctx.fillRect(p.x, p.y, pw, PLAT_H);
       ctx.fillStyle = "#7ac07a";
@@ -686,7 +715,7 @@ export class BulbaJump {
         ctx.fillRect(rx - 2, p.y + PLAT_H - 7, 4, 4);
       }
     } else if (p.type === "fragile") {
-      // Хрупкая посылка: малая трещина → после 1-го прыжка большая → после 2-го падает.
+      // Хрупкая платформа: малая трещина → после 1-го прыжка большая → после 2-го падает.
       const cracked = p.hits >= 1;
       const alpha = p.falling ? 0.55 : 1;
       ctx.save();
@@ -774,6 +803,9 @@ export class BulbaJump {
       this.drawInsurancePickup(cx, bottomY);
       return;
     }
+    if (this.options.style !== "default") {
+      return art.gear(this.ctx, this.options.style, kind, cx - size/2, bottomY - size, size);
+    }
     const img = this.powerImg(kind);
     const ctx = this.ctx;
     const x = cx - size / 2;
@@ -837,7 +869,26 @@ export class BulbaJump {
       ctx.globalAlpha = this.insuranceAlpha();
       this.paintBubble(this.px, this.py - BUBBLE_LIFT, BUBBLE_RX, BUBBLE_RY, "glass");
       ctx.restore();
+      this.drawInsuranceTimer();
     }
+  }
+
+  private drawInsuranceTimer(): void {
+    const ctx = this.ctx;
+    const seconds = Math.ceil(this.insuranceLeft / 1000);
+    const x = Math.max(24, Math.min(W - 24, this.px));
+    const y = this.py - BUBBLE_LIFT - BUBBLE_RY - 16;
+    ctx.save();
+    ctx.fillStyle = "#132b45";
+    ctx.beginPath();
+    ctx.roundRect(x - 22, y - 11, 44, 22, 11);
+    ctx.fill();
+    ctx.fillStyle = seconds <= 3 ? "#ffda80" : "#ffffff";
+    ctx.font = "bold 15px sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(`${seconds} с`, x, y);
+    ctx.restore();
   }
 
   private insuranceAlpha(): number {
@@ -890,15 +941,16 @@ export class BulbaJump {
     ctx.translate(cx, cy);
     ctx.beginPath();
     ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2);
+    const doodle = this.options.style === "doodle";
     if (phase === "fill") {
       const g = ctx.createRadialGradient(-rx * 0.25, -ry * 0.3, rx * 0.15, 0, 0, Math.max(rx, ry));
       g.addColorStop(0, "rgba(255, 255, 255, 0.34)");
-      g.addColorStop(0.42, "rgba(186, 224, 255, 0.14)");
-      g.addColorStop(1, "rgba(140, 196, 232, 0.24)");
+      g.addColorStop(0.42, doodle ? "#73d9ff75" : "rgba(186, 224, 255, 0.14)");
+      g.addColorStop(1, doodle ? "#279fe9ba" : "rgba(140, 196, 232, 0.24)");
       ctx.fillStyle = g;
       ctx.fill();
     } else {
-      ctx.strokeStyle = "rgba(226, 246, 255, 0.95)";
+      ctx.strokeStyle = doodle ? "#245785" : "rgba(226, 246, 255, 0.95)";
       ctx.lineWidth = 2.5;
       ctx.stroke();
       ctx.beginPath();
@@ -926,6 +978,11 @@ export class BulbaJump {
     ctx.rotate(angle);
     ctx.scale(scale, scale);
     ctx.globalAlpha *= alpha;
+    if (this.options.style !== "default") {
+      art.wing(ctx, this.options.style);
+      ctx.restore();
+      return;
+    }
     ctx.lineJoin = "round";
     ctx.lineCap = "round";
     ctx.beginPath();
@@ -1010,6 +1067,9 @@ export class BulbaJump {
     ctx.fillRect(packX - 8, packY + 18, 3, flicker * 0.55);
     ctx.fillRect(packX + 5, packY + 18, 3, flicker * 0.5);
 
+    if (this.options.style !== "default") {
+      return art.gear(ctx, this.options.style, "jet", packX - 12, packY, 24);
+    }
     const img = this.jetImg;
     if (!(img.complete && img.naturalWidth > 0)) return;
     const size = 24;
@@ -1022,7 +1082,6 @@ export class BulbaJump {
 
   private drawHeliHat(originX: number, y: number): void {
     const img = this.heliImg;
-    if (!(img.complete && img.naturalWidth > 0)) return;
     const size = 26;
     const ctx = this.ctx;
     ctx.save();
@@ -1030,7 +1089,11 @@ export class BulbaJump {
     const bob = Math.sin(performance.now() / 60) * 0.25;
     ctx.translate(originX, y + 4);
     ctx.rotate(bob);
-    ctx.drawImage(img, -size / 2, -size + 2, size, size);
+    if (this.options.style !== "default") {
+      art.gear(ctx, this.options.style, "heli", -size/2, -size+2, size);
+    } else if (img.complete && img.naturalWidth) {
+      ctx.drawImage(img, -size / 2, -size + 2, size, size);
+    }
     ctx.restore();
   }
 
@@ -1054,14 +1117,14 @@ export class BulbaJump {
     ctx.restore();
   }
 
-  private drawMover(p: Platform): void {
+  private drawMoverRails(p: Platform): void {
     const ctx = this.ctx;
     const top = p.anchorY - MOVER_AMP;
     const bot = p.anchorY + MOVER_AMP + PLAT_H;
     const left = p.x + 7;
     const right = p.x + p.w - 7;
     ctx.save();
-    ctx.strokeStyle = "rgba(176, 206, 222, 0.75)";
+    ctx.strokeStyle = this.options.style === "doodle" ? "#54647e" : "rgba(176, 206, 222, 0.75)";
     ctx.lineWidth = 2;
     ctx.beginPath();
     ctx.moveTo(left, top);
@@ -1078,6 +1141,12 @@ export class BulbaJump {
     ctx.lineTo(right + 4, bot);
     ctx.stroke();
 
+    ctx.restore();
+  }
+
+  private drawMover(p: Platform): void {
+    const ctx = this.ctx;
+    ctx.save();
     ctx.fillStyle = "#5d8eae";
     ctx.fillRect(p.x, p.y, p.w, PLAT_H);
     ctx.strokeStyle = "#2a5168";
@@ -1192,6 +1261,11 @@ export class BulbaJump {
     ctx.rect(-140, -180, 280, 360);
     ctx.arc(0, 0, ROCKET_WINDOW_R, 0, Math.PI * 2, true);
     ctx.clip("evenodd");
+    if (this.options.style !== "default") {
+      art.rocket(ctx, this.options.style);
+      ctx.restore();
+      return;
+    }
 
     ctx.fillStyle = "#d0dde8";
     this.traceFin(ctx, -1);

@@ -65,6 +65,9 @@ export class BulbaJumpSeason {
 
   private render(data: JumpSeason): void {
     this.numEl.textContent = `Сезон ${data.number}`;
+    this.helpWrap.querySelectorAll(".bj-season-prizes li span").forEach((amount, i) => {
+      amount.textContent = data.prizes[i].toLocaleString("ru-RU");
+    });
     const prevSeason = data.previousWinner.season ?? Math.max(0, data.number - 1);
     this.prevNumEl.textContent = String(prevSeason);
     this.champEl.textContent = `${data.previousWinner.login} — ${data.previousWinner.value}`;

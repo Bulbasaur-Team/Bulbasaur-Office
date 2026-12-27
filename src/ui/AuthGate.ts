@@ -1,4 +1,4 @@
-import { login, register } from "../net/api";
+import { ApiConnectionError, login, register } from "../net/api";
 
 type Mode = "login" | "register";
 
@@ -33,9 +33,10 @@ export class AuthGate {
     }
   }
 
-  open(): Promise<void> {
+  open(error?: unknown): Promise<void> {
     this.root.classList.remove("hidden");
     this.setMode("login");
+    if (error instanceof ApiConnectionError) this.errorEl.textContent = error.message;
     this.loginEl.value = "";
     this.passwordEl.value = "";
     this.loginEl.focus();

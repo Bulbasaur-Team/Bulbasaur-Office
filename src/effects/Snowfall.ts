@@ -23,7 +23,7 @@ export class Snowfall {
     if (this.textureReady) return;
     const graphics = this.scene.make.graphics({ x: 0, y: 0 });
     graphics.fillStyle(0xffffff, 1);
-    graphics.fillCircle(4, 4, 3.2);
+    graphics.fillCircle(4, 4, 3.9);
     graphics.generateTexture("season-snowflake", 8, 8);
     graphics.destroy();
     this.textureReady = true;

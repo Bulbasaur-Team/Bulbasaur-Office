@@ -531,6 +531,7 @@ export class WorldScene extends Phaser.Scene {
     document.getElementById("deleteBtn")!.onclick = () => void this.deleteAccount();
     document.getElementById("wotdGuessBtn")!.onclick = () => void this.openDailyGame("bulbaguess");
     document.getElementById("wotdWordleBtn")!.onclick = () => void this.openDailyGame("bulbawordle");
+    this.bulbaJump.onBalance = (balance) => this.setBcBalance(balance);
     this.bulbaJump.onGameOver = (v) => this.reportScore("bulbajump", v);
     this.bulbaPivvot.onGameOver = (v) => this.reportScore("bulbapivvot", v);
     this.bulbaPacker.onGameOver = (v) => this.reportScore("bulbapacker", v);
@@ -703,7 +704,7 @@ export class WorldScene extends Phaser.Scene {
           api.startSessionKeepalive();
           start();
         })
-        .catch(() => void this.authGate.open().then(start));
+        .catch((error) => void this.authGate.open(error).then(start));
     } else {
       void this.authGate.open().then(start);
     }
@@ -716,7 +717,7 @@ export class WorldScene extends Phaser.Scene {
       return true;
     } catch (e) {
       console.error("Сессия недействительна:", e);
-      void this.authGate.open();
+      void this.authGate.open(e);
       return false;
     }
   }

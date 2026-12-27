@@ -10,6 +10,21 @@ const SESSION_KEEPALIVE_MS = 6 * 60 * 60 * 1000;
 
 let sessionKeepalive: ReturnType<typeof setInterval> | null = null;
 
+export class ApiConnectionError extends Error {}
+
+async function fetchApi(url: string, init: RequestInit): Promise<Response> {
+  try {
+    return await fetch(url, init);
+  } catch (error) {
+    if (!(error instanceof TypeError)) throw error;
+    const domain = new URL(url, window.location.href).hostname;
+    throw new ApiConnectionError(
+      `Не удалось связаться с сервером. Если включён VPN, отключите его или добавьте ${domain} в исключения и попробуйте снова. ` +
+      "Если это не помогло, возможно, сервер временно недоступен.",
+    );
+  }
+}
+
 export interface LeaderboardEntry {
   rank: number;
   login: string;
@@ -82,7 +97,7 @@ export function login(login: string, password: string): Promise<void> {
 
 /** Продлить JWT на сервере; новый токен кладётся в localStorage. */
 export async function refreshSession(): Promise<void> {
-  const res = await fetch(`${API_BASE}/api/account/refresh`, {
+  const res = await fetchApi(`${API_BASE}/api/account/refresh`, {
     method: "POST",
     headers: { Authorization: `Bearer ${getToken() ?? ""}` },
   });
@@ -167,7 +182,7 @@ export function fetchJumpSeason(): Promise<JumpSeason> {
 
 // Слово дня: сиды (сегодня/вчера) для обеих игр.
 export async function fetchWotd(): Promise<Wotd> {
-  const res = await fetch(`${API_BASE}/api/wotd`, {
+  const res = await fetchApi(`${API_BASE}/api/wotd`, {
     headers: { Authorization: `Bearer ${getToken() ?? ""}` },
   });
   if (res.status === 401 || res.status === 403) {
@@ -707,7 +722,7 @@ export function unlockPokerRoom(roomId: string, password: string): Promise<void>
 
 export async function fetchRetroMemeBlob(imageUrl: string): Promise<string> {
   const path = imageUrl.startsWith("http") ? imageUrl : `${API_BASE}${imageUrl}`;
-  const res = await fetch(path, {
+  const res = await fetchApi(path, {
     headers: { Authorization: `Bearer ${getToken() ?? ""}` },
   });
   if (res.status === 401 || res.status === 403) {
@@ -734,7 +749,7 @@ function fileToBase64(file: File): Promise<string> {
 
 // Как authedJson, но для эндпоинтов без тела ответа (204).
 async function authedVoid(path: string, init: RequestInit): Promise<void> {
-  const res = await fetch(`${API_BASE}${path}`, {
+  const res = await fetchApi(`${API_BASE}${path}`, {
     ...init,
     headers: {
       "Content-Type": "application/json",
@@ -765,7 +780,7 @@ export function saveDailyProgress(gameId: string, state: DailyProgress): Promise
 
 // Аутентифицированный JSON-запрос с обработкой протухшей сессии.
 async function authedJson<T>(path: string, init: RequestInit = {}): Promise<T> {
-  const res = await fetch(`${API_BASE}${path}`, {
+  const res = await fetchApi(`${API_BASE}${path}`, {
     ...init,
     headers: {
       "Content-Type": "application/json",
@@ -783,7 +798,7 @@ async function authedJson<T>(path: string, init: RequestInit = {}): Promise<T> {
 
 // Удалить свой аккаунт вместе с результатами. При успехе локальный токен стоит очистить.
 export async function deleteAccount(): Promise<void> {
-  const res = await fetch(`${API_BASE}/api/account`, {
+  const res = await fetchApi(`${API_BASE}/api/account`, {
     method: "DELETE",
     headers: { Authorization: `Bearer ${getToken() ?? ""}` },
   });
@@ -795,7 +810,7 @@ export async function deleteAccount(): Promise<void> {
 }
 
 async function authRequest(path: string, login: string, password: string): Promise<void> {
-  const res = await fetch(`${API_BASE}/api/auth/${path}`, {
+  const res = await fetchApi(`${API_BASE}/api/auth/${path}`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ login, password }),
@@ -808,7 +823,7 @@ async function authRequest(path: string, login: string, password: string): Promi
 }
 
 async function leaderboardRequest(path: string, init: RequestInit): Promise<Leaderboard> {
-  const res = await fetch(`${API_BASE}${path}`, {
+  const res = await fetchApi(`${API_BASE}${path}`, {
     ...init,
     headers: {
       "Content-Type": "application/json",
@@ -832,4 +847,20 @@ async function errorMessage(res: Response): Promise<string> {
     // тело не JSON
   }
   return `Ошибка ${res.status}`;
+}
+
+export type JumpStyle = "default" | "space" | "doodle" | "new-year" | "cyberpunk";
+export interface JumpSettings {
+  selected: JumpStyle;
+  purchased: JumpStyle[];
+  price: number;
+  balance: number;
+}
+
+export function fetchJumpSettings(): Promise<JumpSettings> {
+  return authedJson("/api/jump/styles");
+}
+
+export function changeJumpStyle(style: JumpStyle, action: "buy" | "select"): Promise<JumpSettings> {
+  return authedJson(`/api/jump/styles/${style}/${action}`, { method: "POST" });
 }
