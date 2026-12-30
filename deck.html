@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="ru"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Bulba Office · Привязка консоли</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#e9f4ed;background:#101b1c;font:16px/1.45 system-ui}
+main{width:min(100%,430px);margin:auto;padding:8vh 22px 40px}
+header{color:#92e5a5;font-weight:bold;letter-spacing:3px}h1{font-size:30px;line-height:1.15}
+label,input,button{display:block;width:100%}input,button{border:1px solid #456057;border-radius:12px;background:#1a2a27;color:inherit;padding:13px;font:inherit;margin:6px 0 16px}
+button{cursor:pointer;font-weight:600}button:disabled{opacity:.55}.primary{background:#9befaa;color:#0b2117}
+p,a{color:#b4cfbf}#code{letter-spacing:4px;text-transform:uppercase;font:bold 23px monospace}
+#msg{color:#ffd59e}#revoke{font-size:14px;color:#ffcebc;margin-top:32px}[hidden]{display:none}
+#consentRow:not([hidden]){display:flex;align-items:flex-start;gap:10px;font-size:14px}
+#consent{width:20px;height:20px;flex-shrink:0;margin:1px 0}
+</style></head>
+<body><main><header>BULBA DECK</header><h1>Привязка консоли</h1>
+<p>Сверь код на экране своей консоли. Она получит твой наряд, стиль игры и право отправлять результаты Bulba Jump.</p>
+<label>Код с экрана<input id="code" maxlength="8" autocomplete="off" autocapitalize="characters" spellcheck="false"></label>
+<form id="auth" hidden>
+<label>Логин<input name="login" required autocomplete="username"></label>
+<label>Пароль<input name="password" type="password" required autocomplete="current-password"></label>
+<label id="consentRow" hidden>
+<input id="consent" type="checkbox">
+<span>Регистрируясь, принимаю <a href="terms.html" target="_blank" rel="noopener">Пользовательское соглашение</a> и согласен с <a href="privacy.html" target="_blank" rel="noopener">обработкой данных</a></span>
+</label>
+<button class="primary" id="submitAuth" type="submit">Войти в Bulba Office</button>
+<button id="toggleAuth" type="button">Создать аккаунт</button>
+</form>
+<section id="member" hidden><p id="account"></p>
+<button class="primary" id="link">Привязать эту консоль</button>
+<button id="switch">Сменить аккаунт</button>
+<button id="revoke">Отвязать все мои консоли</button></section>
+<p id="msg" role="status"></p><a href="./">В офис</a></main>
+<script type="module" src="/src/deck.ts"></script></body></html>

@@ -1,0 +1,11 @@
+{
+  "gravity": 0.4, "jump": -12, "spring": 1.6, "move": 5.2,
+  "minGap": 70, "maxGap": 120, "beltChance": 0.22, "beltSpeed": 1.5,
+  "fragileChance": 0.05, "fragileHits": 2, "moverChance": 0.05,
+  "springChance": 0.14, "moverAmplitude": 26, "moverPeriod": 1.7,
+  "heliChance": 0.008, "jetChance": 0.005, "rocketChance": 0.0025, "insuranceChance": 0.005,
+  "heliScore": 3000, "jetScore": 5000, "rocketScore": 10000, "wingScore": 1000,
+  "heliVy": -7.5, "jetVy": -10.5, "rocketVy": -21, "wingVy": -7,
+  "insuranceMs": 25000, "speedMin": 0.75, "speedMax": 1.25,
+  "speedFactor": 1.12, "speedStep": 0.1, "speedStepMs": 60000
+}

@@ -5,6 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "jump:build": "cd jump-core && sh compile.sh",
+    "jump:test": "cd jump-core && mkdir -p .build && node compare.cjs && sh native.sh",
     "build": "tsc --noEmit && vite build",
     "deploy": "npm run build && gh-pages -d dist -r git@github.com:bulbasaur-team/Bulbasaur-Office.git",
     "preview": "vite preview"
@@ -14,6 +16,7 @@
   },
   "devDependencies": {
     "gh-pages": "^6.3.0",
+    "pngjs": "^7.0.0",
     "typescript": "^5.4.5",
     "vite": "^5.2.0"
   }

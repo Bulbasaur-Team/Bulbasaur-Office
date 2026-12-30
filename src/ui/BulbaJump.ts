@@ -1,3 +1,5 @@
+import { Engine } from "../../jump-core/Engine";
+import balance from "../../jump-core/balance.json";
 import * as art from "./JumpArt";
 import { JumpOptions } from "./JumpSettings";
 import { defaultAppearance, type PlayerAppearance } from "../data/wardrobe";
@@ -11,57 +13,20 @@ import { fetchLeaderboard, fetchJumpSeason, type LeaderboardEntry } from "../net
 const W = 420;
 const H = 640;
 
-const GRAVITY = 0.4;
-const JUMP_V = -12;      // скорость отскока от платформы
-const SPRING_MULT = 1.6; // усиление отскока от батута на платформе
-const MOVE = 5.2;        // горизонтальная скорость
 const PLAYER_H = 50;
-const HALF_W = 22;       // полширины игрока для столкновений
-const LAND_PAD_X = 10;   // доп. допуск по X — визуально легче «зацепиться» краем
-const LAND_SLACK = 10;   // допуск по Y: ловим приземление, даже если кадр чуть проскочил верх
-const PLAT_W = 68;
 const PLAT_H = 16;
-const GAP_MIN = 70;
-const GAP_MAX = 120;
 const SCROLL_LINE = H * 0.4; // выше этой линии мир едет вниз, а не игрок вверх
-const STEP_MS = 1000 / 90;   // 90 тиков физики/сек — игра идёт в 1.5× быстрее базовых 60; от частоты кадров экрана не зависит
 const RENDER_MS = 1000 / 60; // рисуем не чаще 60 fps — на ProMotion 120 Гц иначе двойная нагрузка с Phaser
 
-// Бонусы как в Doodle Jump: подъём на N очков (очко = 1 px набранной высоты).
-// Страховка не поднимает сама: 25 с пузырь и крылья, падение вниз тратит её и даёт взлёт.
-const HELI_SCORE = 3000;
-const JET_SCORE = 5000;
-const ROCKET_SCORE = 10000;
-const WING_SCORE = 1000; // взлёт, если со страховкой упал вниз
-const HELI_SPAWN = 0.008; // вероятность шапочки на платформе
-const JET_SPAWN = 0.005;  // вероятность ранца (взаимоисключающе с остальными бонусами)
-const ROCKET_SPAWN = JET_SPAWN / 2; // ракета вдвое реже ранца
-const INSURANCE_SPAWN = JET_SPAWN; // страховка с той же частотой, что ранец
-const HELI_VY = -7.5;    // постоянная скорость подъёма в полёте
-const JET_VY = -10.5;
-const ROCKET_VY = JET_VY * 2; // ракета летит вверх вдвое быстрее ранца
-const WING_VY = -7;
-const INSURANCE_MS = 25_000; // реальное время; множитель скорости его не сжимает
 const POWER_SIZE = 28;   // размер спрайта бонуса на платформе
 const INSURANCE_R = 18;  // радиус пузыря-пикапа
 const BUBBLE_RX = 50;    // пузырь на игроке, пока страховка активна
 const BUBBLE_RY = 46;
 const BUBBLE_LIFT = 6;   // чуть выше центра, чтобы низ не тонул в платформе
-const FRAGILE_SPAWN = 0.05; // хрупкая платформа: ломается после двух прыжков
-const MOVER_SPAWN = FRAGILE_SPAWN; // подвижные платформы — примерно так же редки
-const MOVER_AMP = 26;    // амплитуда хода вверх-вниз, px
-const MOVER_OMEGA = (Math.PI * 2) / (1.7 * 90); // полный цикл ~1.7 с при скорости 1×
-const FRAGILE_HITS = 2;     // сколько приземлений выдерживает до исчезновения
-const SAFETY_GAP = 28;      // отступ страховочной платформы под ногами после бонуса
+const MOVER_AMP = balance.moverAmplitude;    // амплитуда хода вверх-вниз, px
 
-// Скорость игры: прежняя физика (шаг 90 Гц) — это 1×.
-// Отметки шкалы 0.75×…1.25×, каждую минуту плавно +0.1×.
-// На игру отметка умножается на 1.12: фактически 0.84×…1.40×.
-const SPEED_MARK_MIN = 0.75;
-const SPEED_MARK_MAX = 1.25;
-const SPEED_FACTOR = 1.12;
-const SPEED_STEP = 0.1;
-const SPEED_STEP_MS = 60_000;
+const SPEED_MARK_MIN = balance.speedMin;
+const SPEED_MARK_MAX = balance.speedMax;
 
 // Ракета в полёте. Ноль — центр иллюминатора (там же центр игрока).
 const ROCKET_WINDOW_R = 28;
@@ -78,7 +43,6 @@ const ROCKET_LOCAL_H = R_NOZZLE_BOT - R_NOSE;
 // В зазоре между платформами свободно ~GAP_MIN − PLAT_H. Пикап ниже этого, чтобы не втыкаться в потолок.
 const ROCKET_PICKUP_H = 50;
 const ROCKET_PICKUP_SCALE = ROCKET_PICKUP_H / ROCKET_LOCAL_H;
-const ROCKET_PICKUP_W = R_FIN_OUTER * 2 * ROCKET_PICKUP_SCALE;
 
 
 type FlightKind = "heli" | "jet" | "rocket" | "wings";
@@ -143,12 +107,8 @@ export class BulbaJump {
   private jetImg = new Image();
   private px = 0;
   private py = 0;
-  private vx = 0;
-  private vy = 0;
   private faceRight = false;
   private platforms: Platform[] = [];
-  private topY = 0;           // Y самой верхней платформы (без Math.min по массиву каждый тик)
-  private topIsMover = false; // верхняя платформа — лифт: следующему зазору нужен запас на амплитуду
   private score = 0;
   private shownScore = -1;    // что уже вывели в DOM — не трогаем textContent чаще, чем меняется целые
   private boost: { kind: FlightKind; startScore: number } | null = null;
@@ -162,18 +122,15 @@ export class BulbaJump {
   private touches = new Map<number, "left" | "right">();
   private raf = 0;
   private lastT = 0;  // время предыдущего кадра для аккумулятора фиксированного шага
-  private acc = 0;    // накопленное время, ещё не отработанное шагами физики
   private lastRenderT = 0;
-  private runMs = 0;          // реальное время забега, по нему растёт отметка шкалы
   private speedMark = SPEED_MARK_MIN;
-  private speed = SPEED_MARK_MIN * SPEED_FACTOR;
   private shownSpeedLabel = "";
   private freeHeliUsed = false;
   private recordMarkers: RecordMarker[] = [];
   private confetti: ConfettiParticle[] = [];
   private confettiUntil = 0;
   private recordCelebrationDone = false;
-  constructor() {
+  constructor(private readonly engine: Engine) {
     this.heliImg.src = publicPath("assets/bulbajump/heli.png");
     this.jetImg.src = publicPath("assets/bulbajump/jetpack.png");
     this.speedMeterEl.setAttribute("aria-valuemin", String(SPEED_MARK_MIN));
@@ -326,9 +283,7 @@ export class BulbaJump {
     this.bubblePopUntil = 0;
     this.freeHeliUsed = false;
     this.over = false;
-    this.runMs = 0;
     this.speedMark = SPEED_MARK_MIN;
-    this.speed = SPEED_MARK_MIN * SPEED_FACTOR;
     this.shownSpeedLabel = "";
     this.reported = false;
     this.confetti = [];
@@ -337,27 +292,12 @@ export class BulbaJump {
     for (const marker of this.recordMarkers) marker.crossed = false;
     this.keyLeft = this.keyRight = false;
     this.releaseTouches();
-    this.px = W / 2;
-    this.py = H - 90;
-    this.vx = 0;
-    this.vy = JUMP_V;
-    this.faceRight = false;
-
-    // Стартовая платформа точно под игроком + заполняем поле вверх.
-    this.platforms = [{
-      x: W / 2 - PLAT_W / 2, y: H - 50, w: PLAT_W, type: "normal", vx: 0,
-      spring: false, powerUp: null, hits: 0, falling: false, fallVy: 0,
-      anchorY: H - 50, movePhase: 0,
-    }];
-    this.topY = H - 50;
-    this.topIsMover = false;
-    while (this.topY > 0) this.spawnNext();
-
+    this.engine.api.reset();
+    this.readPhysics();
     this.updateStatus();
     this.syncHeliBtn();
     this.lastT = performance.now();
     this.lastRenderT = 0;
-    this.acc = 0;
     cancelAnimationFrame(this.raf);
     this.loop();
   }
@@ -427,92 +367,39 @@ export class BulbaJump {
   }
   private drawConfetti(): void { if (!this.confetti.length) return; const ctx = this.ctx; for (const p of this.confetti) { p.x += p.vx; p.y += p.vy; p.vy += .16; p.life -= 16; } this.confetti = this.confetti.filter((p) => p.life > 0); ctx.save(); for (const p of this.confetti) { ctx.globalAlpha = Math.min(1, p.life / 300); ctx.fillStyle = p.color; ctx.fillRect(p.x, p.y, p.size, p.size * 1.6); } ctx.restore(); }
 
-  private makePlatform(y: number): Platform {
-    const kindRoll = Math.random();
-    const belt = kindRoll < 0.22;
-    const fragile = !belt && kindRoll < 0.22 + FRAGILE_SPAWN;
-    const mover = !belt && !fragile && kindRoll < 0.22 + FRAGILE_SPAWN + MOVER_SPAWN;
-    const spring = !belt && !fragile && !mover && Math.random() < 0.14;
-    // Бонус не ставим на батут и хрупкую — иначе визуально и по геймплею мешаются.
-    let powerUp: PowerUpKind | null = null;
-    if (!spring && !fragile) {
-      const roll = Math.random();
-      if (roll < ROCKET_SPAWN) powerUp = "rocket";
-      else if (roll < ROCKET_SPAWN + INSURANCE_SPAWN) powerUp = "insurance";
-      else if (roll < ROCKET_SPAWN + INSURANCE_SPAWN + JET_SPAWN) powerUp = "jet";
-      else if (roll < ROCKET_SPAWN + INSURANCE_SPAWN + JET_SPAWN + HELI_SPAWN) powerUp = "heli";
-    }
-    return {
-      x: Math.random() * (W - PLAT_W),
-      y,
-      w: PLAT_W,
-      type: belt ? "belt" : fragile ? "fragile" : mover ? "mover" : "normal",
-      vx: belt ? (Math.random() < 0.5 ? -1.5 : 1.5) : 0,
-      spring,
-      powerUp,
-      hits: 0,
-      falling: false,
-      fallVy: 0,
-      anchorY: y,
-      movePhase: mover ? Math.random() * Math.PI * 2 : 0,
-    };
-  }
-
-  // Следующая платформа выше верхней. Лифту оставляем запас, чтобы ход вниз не съел зазор.
-  private spawnNext(): void {
-    let gap = GAP_MIN + Math.random() * (GAP_MAX - GAP_MIN);
-    if (this.topIsMover) gap += MOVER_AMP;
-    this.topY -= gap;
-    const platform = this.makePlatform(this.topY);
-    if (platform.type === "mover") {
-      this.topY -= MOVER_AMP;
-      platform.anchorY = this.topY;
-      platform.y = this.topY + Math.sin(platform.movePhase) * MOVER_AMP;
-      this.topIsMover = true;
-    } else {
-      this.topIsMover = false;
-    }
-    this.platforms.push(platform);
-  }
-
-  // После шапочки, ранца, ракеты или взлёта на крыльях — широкая платформа прямо под ногами.
-  private spawnSafetyPlatform(): void {
-    this.platforms.push({
-      x: 0,
-      y: this.py + PLAYER_H / 2 + SAFETY_GAP,
-      w: W,
-      type: "safety",
-      vx: 0,
-      spring: false,
-      powerUp: null,
-      hits: 0,
-      falling: false,
-      fallVy: 0,
-      anchorY: this.py + PLAYER_H / 2 + SAFETY_GAP,
-      movePhase: 0,
-    });
+  private readPhysics(): void {
+    const s = this.engine.read();
+    this.px = s[0];
+    this.py = s[1];
+    this.faceRight = !!s[4];
+    this.score = s[5];
+    this.speedMark = s[6];
+    this.insuranceLeft = s[7];
+    const kind = ([null, "heli", "jet", "rocket", null, "wings"] as const)[s[8]];
+    this.boost = kind ? {kind, startScore: s[9]} : null;
+    this.over = !!s[10];
+    this.freeHeliUsed = !!s[11];
+    this.engine.platforms(this.platforms);
   }
 
   private loop = (): void => {
     if (!this.isOpen) return;
     const now = performance.now();
-    let dt = now - this.lastT;
+    const dt = now - this.lastT;
     this.lastT = now;
-    if (dt > 100) dt = 100; // после сворачивания/лага не навёрстываем лавину шагов
     if (!this.over) {
-      this.runMs += dt;
-      const grown = SPEED_MARK_MIN + SPEED_STEP * (this.runMs / SPEED_STEP_MS);
-      this.speedMark = grown > SPEED_MARK_MAX ? SPEED_MARK_MAX : grown;
-      this.speed = this.speedMark * SPEED_FACTOR;
-      if (this.insuranceLeft > 0) this.insuranceLeft = Math.max(0, this.insuranceLeft - dt);
-    }
-    // Множитель крутит ту же физику: 1× — прежний темп. Отметки 0.75×…1.25×, фактически ×1.12.
-    this.acc += dt;
-    const stepMs = STEP_MS / this.speed;
-    while (this.acc >= stepMs) {
-      this.step();
-      this.acc -= stepMs;
-      if (this.over) break;
+      const previous = this.score;
+      this.engine.api.advance(dt, Number(this.keyLeft || this.touchLeft), Number(this.keyRight || this.touchRight));
+      this.readPhysics();
+      if (this.score !== previous) {
+        this.checkRecordCrossings(previous);
+        this.updateStatus();
+      }
+      if (this.over) {
+        this.releaseTouches();
+        this.finish(Math.floor(this.score));
+        this.syncHeliBtn();
+      }
     }
     // Физика 90 Hz, отрисовка ≤60 Hz — меньше работы на 120 Гц дисплеях.
     if (this.over || now - this.lastRenderT >= RENDER_MS) {
@@ -522,149 +409,11 @@ export class BulbaJump {
     if (!this.over || now < this.confettiUntil) this.raf = requestAnimationFrame(this.loop);
   };
 
-  private step(): void {
-    if (this.over) return;
-
-    this.vx = (this.keyRight || this.touchRight ? MOVE : 0) - (this.keyLeft || this.touchLeft ? MOVE : 0);
-    if (this.vx !== 0) this.faceRight = this.vx > 0;
-    this.px += this.vx;
-    // Обёртка по краям экрана, как в Doodle Jump.
-    if (this.px < -HALF_W) this.px = W + HALF_W;
-    else if (this.px > W + HALF_W) this.px = -HALF_W;
-
-    for (const p of this.platforms) {
-      if (p.type === "mover") {
-        p.movePhase += MOVER_OMEGA;
-        p.y = p.anchorY + Math.sin(p.movePhase) * MOVER_AMP;
-      } else if (p.type === "belt" && !p.falling) {
-        p.x += p.vx;
-        if (p.x < 0 || p.x > W - p.w) p.vx *= -1;
-      }
-      if (p.falling) {
-        p.fallVy += GRAVITY;
-        p.y += p.fallVy;
-      }
-    }
-
-    // Подбор бонуса: касание зоны над платформой.
-    if (!this.boost) {
-      for (const p of this.platforms) {
-        if (!p.powerUp || p.falling) continue;
-        const hw = pickupHalf(p.powerUp, true);
-        const hh = pickupHalf(p.powerUp, false);
-        const cx = p.x + p.w / 2;
-        const cy = p.y - hh - 2;
-        const hit =
-          Math.abs(this.px - cx) < HALF_W + hw &&
-          Math.abs(this.py - cy) < PLAYER_H / 2 + hh;
-        if (hit) {
-          if (p.powerUp === "insurance") this.grantInsurance();
-          else this.grantBoost(p.powerUp);
-          p.powerUp = null;
-          break;
-        }
-      }
-    }
-
-    if (this.boost) {
-      const need = boostScore(this.boost.kind);
-      if (this.score - this.boost.startScore >= need) {
-        this.boost = null;
-        this.vy = JUMP_V * 0.35; // мягкий выход из полёта
-        this.spawnSafetyPlatform();
-      } else {
-        this.vy = boostVy(this.boost.kind);
-      }
-    } else {
-      this.vy += GRAVITY;
-    }
-
-    const prevFeet = this.py + PLAYER_H / 2;
-    this.py += this.vy;
-    const feet = this.py + PLAYER_H / 2;
-
-    // Приземление только без полёта, при падении.
-    // Допуски по X/Y — иначе визуально уже на платформе, а хитбокс не цепляет.
-    if (!this.boost && this.vy > 0) {
-      for (const p of this.platforms) {
-        if (p.falling) continue;
-        const overX =
-          this.px + HALF_W + LAND_PAD_X > p.x &&
-          this.px - HALF_W - LAND_PAD_X < p.x + p.w;
-        if (overX && prevFeet <= p.y + LAND_SLACK && feet >= p.y) {
-          this.py = p.y - PLAYER_H / 2;
-          this.vy = JUMP_V * (p.spring ? SPRING_MULT : 1);
-          if (p.type === "fragile") {
-            p.hits += 1;
-            if (p.hits >= FRAGILE_HITS) {
-              p.falling = true;
-              p.fallVy = 1.2;
-              p.powerUp = null;
-            }
-          }
-          break;
-        }
-      }
-    }
-
-    // Игрок поднялся выше линии — двигаем мир вниз, досыпаем платформы сверху.
-    if (this.py < SCROLL_LINE) {
-      const dy = SCROLL_LINE - this.py;
-      this.py = SCROLL_LINE;
-      const previousScore = this.score;
-      this.score += dy;
-      this.checkRecordCrossings(previousScore);
-      this.updateStatus();
-      this.topY += dy;
-      // Сдвиг и выкидывание ниже экрана без filter/map (меньше GC на 90 Hz).
-      let write = 0;
-      for (let i = 0; i < this.platforms.length; i++) {
-        const p = this.platforms[i];
-        p.y += dy;
-        p.anchorY += dy;
-        // Лифт прячем, только когда вся амплитуда ушла под экран — иначе он моргнёт и пропадёт.
-        const low = p.type === "mover" ? p.anchorY - MOVER_AMP : p.y;
-        if (low < H + PLAT_H) this.platforms[write++] = p;
-      }
-      this.platforms.length = write;
-      while (this.topY > 0) this.spawnNext();
-    }
-
-    // Ниже экрана — конец. Страховка здесь ещё не включает крылья:
-    // кадр с падением рисуется первым, крылья стартуют уже из-под экрана.
-    if (this.py > H + PLAYER_H && this.boost?.kind !== "wings" && this.insuranceLeft <= 0) {
-      this.over = true;
-      // Снимаем захват пальца, которым рулили: иначе следующий тап на iOS
-      // может не дойти до нового pointerdown, и рестарт не срабатывает.
-      this.releaseTouches();
-      this.finish(Math.floor(this.score));
+  private useFreeHeli(): void {
+    if (this.isOpen && this.engine.api.helicopter()) {
+      this.readPhysics();
       this.syncHeliBtn();
     }
-  }
-
-  // Один раз за забег: та же шапочка, что лежит на платформе.
-  // Пока уже летишь — не тратим заряд, иначе полёт просто оборвётся или обновится.
-  private useFreeHeli(): void {
-    if (!this.isOpen || this.over || this.freeHeliUsed || this.boost) return;
-    this.freeHeliUsed = true;
-    this.grantBoost("heli");
-    this.syncHeliBtn();
-  }
-
-  private grantBoost(kind: FlightKind): void {
-    this.boost = { kind, startScore: this.score };
-  }
-
-  private grantInsurance(): void {
-    this.insuranceLeft = INSURANCE_MS;
-  }
-
-  // Уже под экраном: пузырь гаснет, крылья поднимают вверх на WING_SCORE. Позицию не подтягиваем.
-  private beginWingRescue(): void {
-    this.insuranceLeft = 0;
-    this.bubblePopUntil = performance.now() + 320;
-    this.vy = WING_VY;
-    this.grantBoost("wings");
   }
 
   private syncHeliBtn(): void {
@@ -689,8 +438,9 @@ export class BulbaJump {
     if (this.over) this.drawGameOver();
     this.syncSpeedHud();
     // Крылья только после кадра, в котором Бульбазавр уже ниже экрана.
-    if (!this.over && this.insuranceLeft > 0 && this.py > H + PLAYER_H) {
-      this.beginWingRescue();
+    if (this.engine.api.afterRender()) {
+      this.bubblePopUntil = performance.now() + 320;
+      this.readPhysics();
     }
   }
 
@@ -1432,26 +1182,6 @@ export class BulbaJump {
     this.shownScore = n;
     this.statusEl.textContent = `Результат: ${n}`;
   }
-}
-
-function boostScore(kind: FlightKind): number {
-  if (kind === "heli") return HELI_SCORE;
-  if (kind === "jet") return JET_SCORE;
-  if (kind === "wings") return WING_SCORE;
-  return ROCKET_SCORE;
-}
-
-function boostVy(kind: FlightKind): number {
-  if (kind === "heli") return HELI_VY;
-  if (kind === "jet") return JET_VY;
-  if (kind === "wings") return WING_VY;
-  return ROCKET_VY;
-}
-
-function pickupHalf(kind: PowerUpKind, horizontal: boolean): number {
-  if (kind === "rocket") return (horizontal ? ROCKET_PICKUP_W : ROCKET_PICKUP_H) / 2;
-  if (kind === "insurance") return INSURANCE_R;
-  return POWER_SIZE / 2;
 }
 
 /** +1 — крылья вверху, −1 — внизу. Взмах вниз короче, чем подъём. */

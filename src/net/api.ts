@@ -864,3 +864,11 @@ export function fetchJumpSettings(): Promise<JumpSettings> {
 export function changeJumpStyle(style: JumpStyle, action: "buy" | "select"): Promise<JumpSettings> {
   return authedJson(`/api/jump/styles/${style}/${action}`, { method: "POST" });
 }
+
+export function confirmDeck(code: string): Promise<void> {
+  return authedVoid("/api/deck/confirm", {method:"POST", body:JSON.stringify({code})});
+}
+
+export function revokeDecks(): Promise<void> {
+  return authedVoid("/api/deck/revoke", {method:"POST"});
+}

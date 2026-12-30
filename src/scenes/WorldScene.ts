@@ -12,7 +12,7 @@ import { Projector } from "../ui/Projector";
 import { slidePathsByOwnerId } from "../ui/slides";
 import { LocationMenu } from "../ui/LocationMenu";
 import { GameMenu } from "../ui/GameMenu";
-import { BulbaJump } from "../ui/BulbaJump";
+import { createOfficeJump, type OfficeJump } from "../ui/createOfficeJump";
 import { BulbaJumpSeason } from "../ui/BulbaJumpSeason";
 import { BulbaPivvot } from "../ui/BulbaPivvot";
 import { BulbaPacker } from "../ui/BulbaPacker";
@@ -162,7 +162,7 @@ export class WorldScene extends Phaser.Scene {
   private projectorIndex = 0;
   private projectorFromDialogue = false;    // сюжетный показ из диалога с NPC
   private gameMenu!: GameMenu;
-  private bulbaJump!: BulbaJump;
+  private bulbaJump!: OfficeJump;
   private jumpSeason!: BulbaJumpSeason;
   private bulbaPivvot!: BulbaPivvot;
   private bulbaPacker!: BulbaPacker;
@@ -431,7 +431,7 @@ export class WorldScene extends Phaser.Scene {
       .setDepth(DEPTH.prompt)
       .setVisible(false);
 
-    this.bulbaJump = new BulbaJump();
+    this.bulbaJump = createOfficeJump();
     this.jumpSeason = new BulbaJumpSeason();
     this.jumpSeason.onPlay = () => {
       this.jumpSeason.close();
