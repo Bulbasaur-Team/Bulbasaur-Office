@@ -1,3 +1,4 @@
+import { arcade } from "../../arcade-core/Engine";
 import { seedToIndex } from "../data/wotd";
 import type { DailyProgress } from "../net/api";
 import { isTouch } from "./TouchControls";
@@ -38,7 +39,18 @@ function normalize(w: string): string {
 
 // Оценка догадки против загаданного слова с корректной обработкой повторов:
 // сначала помечаем точные совпадения, затем «есть в слове» только на оставшиеся буквы.
+const wordsCore = arcade();
+function packWord(word: string) {
+  let bits = 0;
+  for (let i=0; i<COLS; i++) bits |= (word.charCodeAt(i)-0x430) << (i*5);
+  return bits;
+}
 function evaluate(guess: string, target: string): Mark[] {
+  if (wordsCore && /^[а-я]{5}$/.test(guess) && /^[а-я]{5}$/.test(target)) {
+    const result = wordsCore.marks(packWord(guess), packWord(target));
+    const colors: Mark[] = ["absent","present","correct"];
+    return Array.from({length:COLS}, (_, i) => colors[(result >> (2*i)) & 3]);
+  }
   const marks: Mark[] = new Array(COLS).fill("absent");
   const rest = new Map<string, number>();
   for (let i = 0; i < COLS; i++) {

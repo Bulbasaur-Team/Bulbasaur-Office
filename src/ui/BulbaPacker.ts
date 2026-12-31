@@ -1,3 +1,4 @@
+import { arcade } from "../../arcade-core/Engine";
 import { publicPath } from "../publicPath";
 import { attachArcadePad } from "./TouchControls";
 
@@ -32,6 +33,7 @@ interface FallItem {
 // Bulba Packer — сверху в коробку летят товары. Хорошие предметы ловим и
 // получаем очки, бомбочки ловить нельзя. Со временем падения ускоряются.
 export class BulbaPacker {
+  private core = arcade();
   isOpen = false;
   onClose: (() => void) | null = null;
   onGameOver: ((value: number) => void) | null = null;
@@ -118,6 +120,7 @@ export class BulbaPacker {
   }
 
   private reset(): void {
+    this.core?.reset();
     this.score = 0;
     this.over = false;
     this.reported = false;
@@ -145,6 +148,26 @@ export class BulbaPacker {
 
   private step(dt: number): void {
     if (this.over) return;
+    if (this.core) {
+      const ptr = this.core.pack(dt, Number(this.right) - Number(this.left));
+      const data = new Float64Array(this.core.memory.buffer, ptr);
+      this.boxX = data[0];
+      if (this.score !== data[1]) {
+        this.score = data[1];
+        this.updateStatus();
+      }
+      this.falling.length = data[3];
+      for (let i=0; i<this.falling.length; i++) {
+        const offset = 4 + i*4, image = data[offset+3];
+        this.falling[i] = {x:data[offset], y:data[offset+1], vy:data[offset+2],
+          bomb:!image, img:image ? this.items[image-1] : null};
+      }
+      if (data[2]) {
+        this.over = true;
+        this.finish(this.score);
+      }
+      return;
+    }
     this.elapsed += dt;
     const sec = this.elapsed / 1000;
     const frame = dt / 16.67; // нормировка к 60 fps

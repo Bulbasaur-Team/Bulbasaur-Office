@@ -1,3 +1,4 @@
+import { arcade } from "../../arcade-core/Engine";
 import { isTouch } from "./TouchControls";
 import { screenToStage, stage } from "./orientation";
 
@@ -196,6 +197,7 @@ function circleHitsTriangle(cx: number, cy: number, r: number, a: Pt, b: Pt, c: 
 // Bulba Pivvot — упрощённый Pivvot: бульба на тросе вращается вокруг ядра,
 // дорожка с шипами едет навстречу. Один режим: продержаться как можно дольше.
 export class BulbaPivvot {
+  private core = arcade();
   isOpen = false;
   onClose: (() => void) | null = null;
   onGameOver: ((value: number) => void) | null = null;
@@ -425,6 +427,7 @@ export class BulbaPivvot {
 
   private startRun(): void {
     if (!this.isOpen) return;
+    this.core?.reset();
     this.phase = "running";
     this.elapsed = 0;
     this.traveled = 0;
@@ -469,7 +472,8 @@ export class BulbaPivvot {
     this.updateMotes(dt);
 
     if (this.phase === "running") {
-      if (this.loopCircle) this.updateLoop(dt);
+      if (this.core) this.updateCore(dt, this.core);
+      else if (this.loopCircle) this.updateLoop(dt);
       else this.updateRunning(dt);
     } else if (this.phase === "over") {
       this.updateOver(dt);
@@ -483,6 +487,43 @@ export class BulbaPivvot {
     }
     if (this.flash > 0) this.flash = Math.max(0, this.flash - dt / 200);
     if (this.shake > 0) this.shake = Math.max(0, this.shake - dt / 420);
+  }
+
+  private updateCore(dt: number, core: NonNullable<ReturnType<typeof arcade>>) {
+    const ptr = core.pivot(dt, this.dir(), this.clock);
+    const data = new Float64Array(core.memory.buffer, ptr);
+    this.elapsed = data[0];
+    this.traveled = data[1];
+    this.angle = data[2];
+    this.loopT = data[5];
+    this.loopCircle = null;
+    this.obstacles.length = this.passedCircles.length = 0;
+    for (let i=0; i<data[6]; i++) {
+      const k = 7 + i*7, kind = data[k], s = data[k+1], side = data[k+2] as Side;
+      if (kind === 0) this.obstacles.push({kind:"spike", s, side, depth:data[k+3]});
+      else if (kind === 1) this.obstacles.push({kind:"saw", s, radius:SAW_RADIUS,
+        blades:SAW_BLADES, spin:data[k+4], phase:data[k+5]});
+      else {
+        const circle: CircleObstacle = {kind:"circle", s, baseX:data[k+6], radius:CIRCLE_RADIUS, detour:side};
+        if (i === data[4]) {
+          this.loopCircle = circle;
+          this.loopCenter = {x:circle.baseX, y:PIVOT_Y};
+        } else if (kind === 3) this.passedCircles.push(circle);
+        else this.obstacles.push(circle);
+      }
+    }
+    this.pushTrail(this.ballPos());
+    if (data[3]) return this.die();
+    if (this.elapsed >= this.nextMilestone) {
+      this.milestone = this.nextMilestone / 1000;
+      this.nextMilestone += MILESTONE_MS;
+      this.milestoneFlash = 1;
+    }
+    this.statusClock += dt;
+    if (this.statusClock >= 100) {
+      this.statusClock = 0;
+      this.updateStatus();
+    }
   }
 
   private updateRunning(dt: number): void {

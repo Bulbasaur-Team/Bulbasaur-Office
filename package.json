@@ -5,6 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "arcade:build": "cd arcade-core && sh compile.sh",
+    "arcade:test": "node arcade-core/compare.cjs",
     "jump:build": "cd jump-core && sh compile.sh",
     "jump:test": "cd jump-core && mkdir -p .build && node compare.cjs && sh native.sh",
     "build": "tsc --noEmit && vite build",
