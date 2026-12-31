@@ -52,6 +52,7 @@ import { Leaderboard, type LeaderboardGame, boardChangedForYou, rankDeltas } fro
 import { Achievements } from "../ui/Achievements";
 import { AchievementPopup } from "../ui/AchievementPopup";
 import { Community } from "../ui/Community";
+import { DeckManager } from "../ui/DeckManager";
 import { PasswordChange } from "../ui/PasswordChange";
 import { BulbaCoins, BC_COIN_SRC } from "../ui/BulbaCoins";
 import { Wardrobe } from "../ui/Wardrobe";
@@ -183,6 +184,7 @@ export class WorldScene extends Phaser.Scene {
   private achievementPopup!: AchievementPopup;
   private storyHint!: StoryHint;
   private community!: Community;
+  private deckManager!: DeckManager;
   private passwordChange!: PasswordChange;
   private bulbaCoins!: BulbaCoins;
   private wardrobe!: Wardrobe;
@@ -474,6 +476,7 @@ export class WorldScene extends Phaser.Scene {
     document.getElementById("achBtn")!.onclick = () => void this.achievements.open();
     this.community = new Community((login) => void this.achievements.open(login));
     document.getElementById("communityBtn")!.onclick = () => void this.community.open();
+    this.deckManager = new DeckManager();
     this.passwordChange = new PasswordChange();
     this.bulbaCoins = new BulbaCoins((balance) => this.setBcBalance(balance));
     this.wardrobe = new Wardrobe({
@@ -500,6 +503,10 @@ export class WorldScene extends Phaser.Scene {
         presentation: this.quest.presentationLaptop(),
       },
     );
+    document.getElementById("deckBtn")!.onclick = () => {
+      (document.getElementById("hudPanel") as HTMLDetailsElement).open = false;
+      this.deckManager.open();
+    };
     document.getElementById("passBtn")!.onclick = () => {
       (document.getElementById("hudPanel") as HTMLDetailsElement).open = false;
       this.passwordChange.open();
@@ -1422,6 +1429,7 @@ export class WorldScene extends Phaser.Scene {
       this.leaderboard.isOpen ||
       this.achievements.isOpen ||
       this.community.isOpen ||
+      this.deckManager.isOpen ||
       this.passwordChange.isOpen ||
       this.bulbaCoins.isOpen ||
       this.wardrobe.isOpen ||
