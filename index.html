@@ -2404,7 +2404,21 @@
 
     /* Смена пароля */
     #deckManager, #passChange { position: fixed; inset: 0; z-index: 70; background: rgba(8,10,14,.85); display: flex; align-items: center; justify-content: center; padding: 20px; }
-    #deckManager .auth-box { position: relative; max-height: calc(var(--sh) - 32px); overflow-y: auto; }
+    #deckManager .auth-box { position:relative; width:min(420px, 100%); min-width:0; padding:24px clamp(14px, 4vw, 26px); }
+    #deckManager .lb-close { top:6px; right:6px; }
+    #deckScroll { overflow-y:auto; overflow-x:hidden; max-height:calc(var(--sh) - 172px); padding:3px; overscroll-behavior:contain; }
+    #deckScroll [hidden] { display:none; }
+    #deckScroll h3 { margin:6px 0 8px; font-size:15px; }
+    #deckList { list-style:none; margin:0; padding:0; display:grid; gap:7px; }
+    #deckList li { display:flex; flex-wrap:wrap; align-items:center; gap:8px; border:1px solid #444d57; background:#1b2128; padding:10px; border-radius:10px; }
+    #deckList li div { flex:1 1 124px; min-width:0; overflow-wrap:anywhere; }
+    #deckList small { display:block; font-size:12px; color:#bac5cd; margin-top:4px; }
+    #deckList button { width:auto; padding:7px 9px; font-size:13px; }
+    #deckInfo { font-size:14px; color:#bac5cd; margin:6px 0; }
+    #deckInfo:empty { display:none; }
+    #deckRevoke { margin-top:8px; }
+    #deckForm { margin-top:16px; border-top:1px solid #444d57; padding-top:14px; }
+    #deckCode { width:100%; min-width:0; }
     #deckForm { display:flex; flex-direction:column; gap:10px; }
     #deckForm label { font-size:14px; line-height:1.45; }
     #deckCode { text-transform:uppercase; letter-spacing:.18em; text-align:center; }
@@ -4165,13 +4179,18 @@
           <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>
         </button>
         <h2 id="deckTitle">Bulba Deck</h2>
-        <form id="deckForm" autocomplete="off">
+        <div id="deckScroll">
+          <h3>Привязанные консоли</h3>
+          <ul id="deckList"></ul>
+          <p id="deckInfo" role="status"></p>
+          <button class="hud-btn hud-btn-danger" id="deckRevoke" type="button" hidden>Отвязать все консоли</button>
+          <form id="deckForm" autocomplete="off">
           <label for="deckCode">Нажми B в меню непривязанной консоли и введи код под QR-кодом.</label>
           <input id="deckCode" class="auth-input" maxlength="8" placeholder="Код консоли" autocapitalize="characters" spellcheck="false" required />
           <button class="auth-submit" type="submit">Привязать консоль</button>
           <p id="deckStatus" role="status"></p>
-          <button class="hud-btn hud-btn-danger" id="deckRevoke" type="button">Отвязать все консоли</button>
-        </form>
+          </form>
+        </div>
       </div>
     </div>
 

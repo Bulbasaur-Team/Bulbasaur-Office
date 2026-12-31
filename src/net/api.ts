@@ -872,3 +872,17 @@ export function confirmDeck(code: string): Promise<void> {
 export function revokeDecks(): Promise<void> {
   return authedVoid("/api/deck/revoke", {method:"POST"});
 }
+
+export interface DeckDevice {
+  id: string;
+  model: string;
+  linkedAt: string;
+}
+
+export function fetchDeckDevices(): Promise<{devices: DeckDevice[]; pending: boolean}> {
+  return authedJson("/api/deck/devices", {cache: "no-store"});
+}
+
+export function revokeDeck(id: string): Promise<void> {
+  return authedVoid("/api/deck/devices/" + encodeURIComponent(id), {method: "DELETE"});
+}
